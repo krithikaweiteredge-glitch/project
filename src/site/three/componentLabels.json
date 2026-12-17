@@ -1,0 +1,759 @@
+{
+ "piston": [
+  [
+   "cylinders",
+   "Cylinders",
+   [
+    0.3,
+    0.34,
+    0.62
+   ]
+  ],
+  [
+   "crankshaft",
+   "Crankshaft",
+   [
+    0.75,
+    0.05,
+    0.08
+   ]
+  ],
+  [
+   "ignition",
+   "Spark plugs",
+   [
+    -0.3,
+    0.32,
+    -0.85
+   ]
+  ]
+ ],
+ "motor": [
+  [
+   "winding",
+   "Stator windings",
+   [
+    0.45,
+    0.32,
+    0.3
+   ]
+  ],
+  [
+   "magnets",
+   "Rotor magnets",
+   [
+    -0.68,
+    0.15,
+    0
+   ]
+  ],
+  [
+   "bearing",
+   "Bearings",
+   [
+    0,
+    -0.3,
+    0.12
+   ]
+  ]
+ ],
+ "prop": [
+  [
+   "blades",
+   "Blades",
+   [
+    1.0,
+    0.12,
+    0
+   ]
+  ],
+  [
+   "hub",
+   "Hub",
+   [
+    0,
+    0.3,
+    0.25
+   ]
+  ]
+ ],
+ "rotor4": [
+  [
+   "blades",
+   "Rotor blades",
+   [
+    1.0,
+    0.12,
+    0
+   ]
+  ],
+  [
+   "hub",
+   "Hub & swashplate",
+   [
+    0,
+    0.25,
+    0.3
+   ]
+  ],
+  [
+   "pitch links",
+   "Pitch links",
+   [
+    0.27,
+    -0.25,
+    0.14
+   ]
+  ]
+ ],
+ "rotor2": [
+  [
+   "blades",
+   "Rotor blades",
+   [
+    1.0,
+    0.12,
+    0
+   ]
+  ],
+  [
+   "hub",
+   "Hub & swashplate",
+   [
+    0,
+    0.25,
+    0.3
+   ]
+  ],
+  [
+   "pitch links",
+   "Pitch links",
+   [
+    0.27,
+    -0.25,
+    0.14
+   ]
+  ]
+ ],
+ "gearbox": [
+  [
+   "gears",
+   "Gear mesh",
+   [
+    0.25,
+    0.5,
+    0.2
+   ]
+  ],
+  [
+   "bearings",
+   "Bearings",
+   [
+    0.5825,
+    -0.18,
+    0.32
+   ]
+  ],
+  [
+   "oil",
+   "Oil & chip detector",
+   [
+    0.1,
+    -0.78,
+    0.2
+   ]
+  ]
+ ],
+ "battery": [
+  [
+   "capacity",
+   "Cells (capacity)",
+   [
+    -0.75,
+    0.25,
+    0.45
+   ]
+  ],
+  [
+   "resistance",
+   "Bus bars (resistance)",
+   [
+    0.6,
+    0.3,
+    -0.62
+   ]
+  ],
+  [
+   "bms",
+   "Battery management board",
+   [
+    0,
+    0.45,
+    0
+   ]
+  ]
+ ],
+ "gear": [
+  [
+   "shock strut",
+   "Shock strut (oleo)",
+   [
+    0.14,
+    0.2,
+    0
+   ]
+  ],
+  [
+   "brakes",
+   "Brake heat sink",
+   [
+    0,
+    -0.5,
+    0.3
+   ]
+  ],
+  [
+   "retraction",
+   "Retraction actuator",
+   [
+    0.52,
+    1.12,
+    0
+   ]
+  ]
+ ],
+ "gear_twin": [
+  [
+   "shock strut",
+   "Shock strut (oleo)",
+   [
+    0.14,
+    0.2,
+    0
+   ]
+  ],
+  [
+   "brakes",
+   "Brake heat sink",
+   [
+    0,
+    -0.5,
+    0.52
+   ]
+  ],
+  [
+   "retraction",
+   "Retraction actuator",
+   [
+    0.52,
+    1.12,
+    0
+   ]
+  ]
+ ],
+ "skid": [
+  [
+   "cross tubes",
+   "Cross tubes",
+   [
+    0.45,
+    0.42,
+    0.3
+   ]
+  ],
+  [
+   "skid shoes",
+   "Skid shoes",
+   [
+    -0.1,
+    -0.7,
+    0.5
+   ]
+  ],
+  [
+   "fittings",
+   "Attachment fittings",
+   [
+    -0.55,
+    0.45,
+    -0.17
+   ]
+  ]
+ ],
+ "actuator": [
+  [
+   "piston",
+   "Piston & rod",
+   [
+    0.4,
+    0.16,
+    0.22
+   ]
+  ],
+  [
+   "seals",
+   "Seals",
+   [
+    0,
+    -0.26,
+    0.22
+   ]
+  ],
+  [
+   "servo valve",
+   "Servo valve",
+   [
+    -0.1,
+    0.68,
+    0
+   ]
+  ]
+ ],
+ "avionics": [
+  [
+   "processor",
+   "Processor cards",
+   [
+    -0.3,
+    0.38,
+    0.32
+   ]
+  ],
+  [
+   "power supply",
+   "Power supply card",
+   [
+    0.45,
+    0.38,
+    -0.32
+   ]
+  ],
+  [
+   "connectors",
+   "Connectors",
+   [
+    0.9,
+    -0.1,
+    0.34
+   ]
+  ]
+ ],
+ "hydraulic": [
+  [
+   "pump",
+   "Pump",
+   [
+    -0.2,
+    0.18,
+    0.32
+   ]
+  ],
+  [
+   "valve",
+   "Valve block",
+   [
+    0.7,
+    0.98,
+    0.2
+   ]
+  ],
+  [
+   "accumulator",
+   "Accumulator",
+   [
+    -0.9,
+    0.55,
+    0.22
+   ]
+  ],
+  [
+   "cooler",
+   "Cooler line",
+   [
+    0.78,
+    0.25,
+    0.12
+   ]
+  ]
+ ],
+ "fuel": [
+  [
+   "pump",
+   "Boost pump",
+   [
+    -0.2,
+    0.18,
+    0.32
+   ]
+  ],
+  [
+   "filter",
+   "Filter",
+   [
+    0.7,
+    0.98,
+    0.2
+   ]
+  ],
+  [
+   "tank",
+   "Tank & gauging",
+   [
+    -1.0,
+    0.45,
+    0.35
+   ]
+  ],
+  [
+   "lines",
+   "Fuel lines",
+   [
+    0.78,
+    0.25,
+    0.12
+   ]
+  ]
+ ],
+ "generator": [
+  [
+   "winding",
+   "Stator windings",
+   [
+    0.0,
+    0.62,
+    0.25
+   ]
+  ],
+  [
+   "rotor",
+   "Rotor",
+   [
+    0.3,
+    0.12,
+    0.38
+   ]
+  ],
+  [
+   "bearing",
+   "Bearings",
+   [
+    0.72,
+    -0.22,
+    0.05
+   ]
+  ]
+ ],
+ "structure": [
+  [
+   "frames",
+   "Frames",
+   [
+    0.45,
+    0.66,
+    0.2
+   ]
+  ],
+  [
+   "stringers",
+   "Stringers",
+   [
+    -0.6,
+    0.1,
+    0.66
+   ]
+  ],
+  [
+   "skin",
+   "Skin panels",
+   [
+    0,
+    -0.7,
+    -0.2
+   ]
+  ]
+ ],
+ "shaft": [
+  [
+   "shaft",
+   "Drive shaft",
+   [
+    -0.2,
+    0.16,
+    0
+   ]
+  ],
+  [
+   "bearings",
+   "Hanger bearings",
+   [
+    0.2,
+    0.26,
+    0
+   ]
+  ],
+  [
+   "couplings",
+   "Flexible couplings",
+   [
+    1.15,
+    0.28,
+    0
+   ]
+  ]
+ ],
+ "wing": [
+  [
+   "spars",
+   "Front and rear spars",
+   [
+    -0.5,
+    0.3,
+    1.0
+   ]
+  ],
+  [
+   "ribs",
+   "Ribs",
+   [
+    0,
+    0.28,
+    0.45
+   ]
+  ],
+  [
+   "stringers",
+   "Stringers",
+   [
+    -0.22,
+    0.25,
+    -0.95
+   ]
+  ],
+  [
+   "skin",
+   "Skin panels",
+   [
+    0.6,
+    0.2,
+    -0.4
+   ]
+  ]
+ ],
+ "esc": [
+  [
+   "switches",
+   "Power switches (MOSFETs)",
+   [
+    -0.2,
+    0.2,
+    -0.2
+   ]
+  ],
+  [
+   "capacitors",
+   "Capacitors",
+   [
+    -0.2,
+    0.52,
+    0.25
+   ]
+  ]
+ ],
+ "turbofan": [
+  [
+   "fan",
+   "Fan",
+   [
+    0.95,
+    0.53,
+    0
+   ]
+  ],
+  [
+   "compressor",
+   "Compressor",
+   [
+    0.3,
+    0.384,
+    0
+   ]
+  ],
+  [
+   "combustor",
+   "Combustor",
+   [
+    -0.22,
+    0.3375,
+    0.05
+   ]
+  ],
+  [
+   "turbine",
+   "Turbine",
+   [
+    -0.65,
+    0.4225,
+    0
+   ]
+  ],
+  [
+   "bearings",
+   "Bearings",
+   [
+    0.82,
+    -0.06,
+    0.12
+   ]
+  ],
+  [
+   "oil system",
+   "Oil system",
+   [
+    0.72,
+    -0.8500000000000001,
+    0.1
+   ]
+  ]
+ ],
+ "apu": [
+  [
+   "fan",
+   "Output shaft",
+   [
+    1.15,
+    0.22,
+    0
+   ]
+  ],
+  [
+   "compressor",
+   "Compressor",
+   [
+    0.3,
+    0.2904,
+    0
+   ]
+  ],
+  [
+   "combustor",
+   "Combustor",
+   [
+    -0.22,
+    0.24,
+    0.05
+   ]
+  ],
+  [
+   "turbine",
+   "Turbine",
+   [
+    -0.65,
+    0.312,
+    0
+   ]
+  ],
+  [
+   "bearings",
+   "Bearings",
+   [
+    0.82,
+    -0.06,
+    0.12
+   ]
+  ],
+  [
+   "oil system",
+   "Oil system",
+   [
+    0.72,
+    -0.64,
+    0.1
+   ]
+  ]
+ ],
+ "ecs": [
+  [
+   "heat exchanger",
+   "Heat exchanger",
+   [
+    -0.55,
+    0.58,
+    0.3
+   ]
+  ],
+  [
+   "air cycle machine",
+   "Air cycle machine",
+   [
+    0.5,
+    0.42,
+    0.2
+   ]
+  ],
+  [
+   "fan",
+   "Fan",
+   [
+    0.95,
+    -0.34,
+    0
+   ]
+  ]
+ ],
+ "turboshaft": [
+  [
+   "gearbox",
+   "Reduction gearbox",
+   [
+    1.05,
+    -0.3,
+    0.1
+   ]
+  ],
+  [
+   "compressor",
+   "Centrifugal compressor",
+   [
+    0.3,
+    0.5,
+    0
+   ]
+  ],
+  [
+   "combustor",
+   "Annular combustor",
+   [
+    -0.15,
+    -0.42,
+    0.3
+   ]
+  ],
+  [
+   "turbine",
+   "Gas-generator and power turbines",
+   [
+    -0.62,
+    0.5,
+    0
+   ]
+  ],
+  [
+   "exhaust",
+   "Exhaust",
+   [
+    -1.12,
+    0.58,
+    0.4
+   ]
+  ],
+  [
+   "oil system",
+   "Oil system",
+   [
+    0.56,
+    -0.68,
+    -0.2
+   ]
+  ]
+ ]
+}

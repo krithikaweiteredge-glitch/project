@@ -79,3 +79,14 @@ src/
 ### Swapping in a real 3D model
 
 If you get a `.glb` of the aircraft, load it with drei's `useGLTF` in `Drone.jsx` and wrap each named mesh in a `<Part k="...">`. The explode, float and camera logic stays the same.
+
+## Component models (Blender)
+
+The detailed parts shown when a component is opened (engines, motors, gearboxes, batteries, gear, actuators...) are
+built in Blender from `blender/models.py` and saved to `public/models/components/*.glb`, with their labels in
+`src/site/three/componentLabels.json`. To rebuild them (Blender 4.5):
+
+```
+blender --background --factory-startup --python blender/build.py            # all models
+blender --background --factory-startup --python blender/build.py -- motor    # just one
+```

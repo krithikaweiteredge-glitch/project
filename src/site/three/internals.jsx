@@ -1,10 +1,12 @@
 // Detailed, animated internal views of each kind of component, for the inspector's close-up.
-// Built in code (no licensed models): cutaways that show the mechanism inside, with every internal piece
+// The models shown are built in Blender (blender/models.py, public/models/components); the code-built ones below
+// stand in while a model file loads. Built in code (no licensed models): cutaways that show the mechanism inside, with every internal piece
 // labelled and tinted by the health IVHM gives it. Same approach as the 3D story's engine and radio.
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
+import { BlenderPart, partLabels } from './blenderParts';
 
 // ---------- materials ----------
 const M = {
@@ -577,32 +579,39 @@ function Esc({ c }) {
 }
 Esc.labels = () => [['switches', 'Power switches (MOSFETs)', [-0.2, 0.2, -0.2]], ['capacitors', 'Capacitors', [-0.2, 0.5, 0.25]]];
 
-/** which internal model shows a part (by its id, on a given vehicle type) */
-export function internalFor(look, id) {
+/** which code-built model shows a part: the stand-in while the Blender model loads */
+function codeFor(look, id) {
   const is = (p) => id === p || id.startsWith(p + '_');
-  if (is('engine')) return look === 'male_uav' ? { C: PistonEngine } : look === 'helicopter' ? { C: Turboshaft } : { C: Turbofan };
-  if (is('apu')) return { C: Turbofan, p: { shaft: true } };
-  if (is('motor')) return { C: Motor };
-  if (is('esc') || is('inverter')) return { C: Esc };
-  if (is('propeller') || is('rotor')) return { C: RotorHead, p: { blades: 2, prop: true } };
-  if (is('main_rotor')) return { C: RotorHead, p: { blades: 4 } };
-  if (is('tail_rotor')) return { C: RotorHead, p: { blades: look === 'helicopter' ? 4 : 2 } };
-  if (is('battery')) return { C: Battery };
-  if (is('avionics')) return { C: Avionics };
-  if (is('landing_gear')) return { C: look === 'helicopter' ? SkidGear : LandingGear, p: { twin: look === 'airliner_narrowbody' } };
-  if (is('flight_actuator') || is('actuator')) return { C: Actuator };
-  if (id.includes('gearbox')) return { C: Gearbox };
-  if (is('drivetrain') || id.includes('bearing')) return { C: Shaft };
-  if (is('hydraulics')) return { C: Pump, p: { hydraulic: true } };
-  if (is('fuel')) return { C: Pump, p: { hydraulic: false } };
-  if (is('electrical')) return { C: Generator };
-  if (is('ecs')) return { C: ECS };
-  if (is('wing_panel')) return { C: WingPanel };
-  if (is('airframe') || is('structure')) return { C: Structure };
-  return { C: Structure };
+  if (is('engine')) return look === 'male_uav' ? { C: PistonEngine, f: 'piston' } : look === 'helicopter' ? { C: Turboshaft, f: 'turboshaft' } : { C: Turbofan, f: 'turbofan' };
+  if (is('apu')) return { C: Turbofan, p: { shaft: true }, f: 'apu' };
+  if (is('motor')) return { C: Motor, f: 'motor' };
+  if (is('esc') || is('inverter')) return { C: Esc, f: 'esc' };
+  if (is('propeller') || is('rotor')) return { C: RotorHead, p: { blades: 2, prop: true }, f: 'prop' };
+  if (is('main_rotor')) return { C: RotorHead, p: { blades: 4 }, f: 'rotor4' };
+  if (is('tail_rotor')) return look === 'helicopter' ? { C: RotorHead, p: { blades: 4 }, f: 'rotor4' } : { C: RotorHead, p: { blades: 2 }, f: 'rotor2' };
+  if (is('battery')) return { C: Battery, f: 'battery' };
+  if (is('avionics')) return { C: Avionics, f: 'avionics' };
+  if (is('landing_gear')) return look === 'helicopter' ? { C: SkidGear, f: 'skid' } : { C: LandingGear, p: { twin: look === 'airliner_narrowbody' }, f: look === 'airliner_narrowbody' ? 'gear_twin' : 'gear' };
+  if (is('flight_actuator') || is('actuator')) return { C: Actuator, f: 'actuator' };
+  if (id.includes('gearbox')) return { C: Gearbox, f: 'gearbox' };
+  if (is('drivetrain') || id.includes('bearing')) return { C: Shaft, f: 'shaft' };
+  if (is('hydraulics')) return { C: Pump, p: { hydraulic: true }, f: 'hydraulic' };
+  if (is('fuel')) return { C: Pump, p: { hydraulic: false }, f: 'fuel' };
+  if (is('electrical')) return { C: Generator, f: 'generator' };
+  if (is('ecs')) return { C: ECS, f: 'ecs' };
+  if (is('wing_panel')) return { C: WingPanel, f: 'wing' };
+  return { C: Structure, f: 'structure' };
+}
+
+/** which internal model shows a part (by its id, on a given vehicle type): the Blender-built model, with the
+ *  code-built one standing in while it loads */
+export function internalFor(look, id) {
+  const { C, p = {}, f } = codeFor(look, id);
+  return { C: BlenderPart, p: { file: f, Fallback: C, fp: p } };
 }
 export function internalLabels(entry) {
-  const { C, p = {} } = entry;
-  const arg = C === Turbofan ? p.shaft : C === RotorHead ? p.prop : C === Pump ? p.hydraulic : undefined;
-  return C.labels(arg);
+  return partLabels(entry.p.file);
 }
+/** every model file, to start loading them before a part is opened */
+export const PART_FILES = ['turbofan', 'apu', 'piston', 'turboshaft', 'motor', 'esc', 'prop', 'rotor4', 'rotor2', 'battery', 'avionics', 'skid',
+  'gear', 'gear_twin', 'actuator', 'gearbox', 'shaft', 'hydraulic', 'fuel', 'generator', 'ecs', 'wing', 'structure'];
