@@ -499,7 +499,9 @@ export default function VehicleScene({ model, parts, progress, inspect, sel, hov
         const ghost = show && id !== show && !isHover;
         // outside the inspector the shell fades like the unmonitored structure, so the components inside show
         const shellFade = (1 - 0.88 * rev) * (show ? 0.4 : 1);
-        m.opacity = THREE.MathUtils.lerp(m.opacity, (isShown && !skin) || (skin && (only || (show && !frameOpen))) ? 0 : skin ? 0.16 : shell ? shellFade : ghost ? (inspect ? 0 : 0.12) : swap ? 1 - c : 1, inspect && ghost ? 0.25 : 0.15);
+        // a part with a detailed model (an engine nacelle, the fin over the rudder actuator) turns to glass with the
+        // shell, then gives way to that model: never a solid red nacelle hanging in a see-through aircraft
+        m.opacity = THREE.MathUtils.lerp(m.opacity, (isShown && !skin) || (skin && (only || (show && !frameOpen))) ? 0 : skin ? 0.16 : shell ? shellFade : ghost ? (inspect ? 0 : 0.12) : swap ? (1 - 0.88 * rev) * (1 - c) : 1, inspect && ghost ? 0.25 : 0.15);
         o.visible = m.opacity > 0.02;
         m.depthWrite = m.opacity > 0.6;
         if (shell) dimShine(o, m);
