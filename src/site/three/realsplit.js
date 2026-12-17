@@ -16,8 +16,10 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
  * @param rawLength  the model's nose-to-tail length in its own units
  * @param length     the length to give it on the site
  * @param axes       optional Matrix4 turning a model saved in other axes into the raw frame above (a rotation)
+ * @param paint      optional (x, y, z, colours, i) -> touch up the livery: colours[i..i+2] is the RGB of the vertex
+ *                   at raw (x, y, z), to change in place (for a model whose hand-painted colours have flaws)
  */
-export function splitModel(scene, { classify, zones = {}, rawLength, length, axes }) {
+export function splitModel(scene, { classify, zones = {}, rawLength, length, axes, paint }) {
   const SCALE = length / rawLength;
   const toSite = new THREE.Matrix4().set(0, -SCALE, 0, 0, 0, 0, SCALE, 0, -SCALE, 0, 0, 0, 0, 0, 0, 1);
   const root = scene.clone(true);
@@ -46,7 +48,11 @@ export function splitModel(scene, { classify, zones = {}, rawLength, length, axe
         if (nor) b.n.push(nor.getX(i + k), nor.getY(i + k), nor.getZ(i + k));
         if (uv) b.t.push(uv.getX(i + k), uv.getY(i + k));
         if (tan) b.g.push(tan.getX(i + k), tan.getY(i + k), tan.getZ(i + k), tan.getW(i + k));
-        if (col) for (let j = 0; j < col.itemSize; j++) b.c.push(col.getComponent(i + k, j));   // vertex colours (a livery)
+        if (col) {                                                                               // vertex colours (a livery)
+          const n0 = b.c.length;
+          for (let j = 0; j < col.itemSize; j++) b.c.push(col.getComponent(i + k, j));
+          if (paint) paint(v[k].x, v[k].y, v[k].z, b.c, n0);
+        }
       }
     }
   });

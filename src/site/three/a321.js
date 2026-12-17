@@ -74,8 +74,23 @@ function edgeSkip(sx, sy, sz) {                            // a point in site un
   if (y > 26) return true;                                 // the tail: fin, tailplane, tail cone
   return y > -44 && Math.abs(x) > 2.5 && z > -5.6 && z < -1.2 && Math.hypot(x, z - along(y, FC)) < 1.08 * along(y, FR) * 1.07;   // window rows
 }
+// The fin: Air India's tail is red to the leading edge with the gold rays. The model's painter left a white strip
+// along the fin's leading edge, dotted with stray red vertices, which reads as scratches: paint it red. Only the fin
+// above the fuselage (the white crown of the tail cone stays white) and only white or pink vertices (the gold stays).
+const FIN_RED = [0.51, 0.03, 0.02];
+function paint(rx, ry, rz, c, i) {
+  const x = rx / U, y = ry / U, z = rz / U;
+  if (Math.abs(x) > 1.3 || y < 32 || z < along(y, FC) + along(y, FR) + 0.3) return;
+  const r = c[i], g = c[i + 1], bl = c[i + 2];
+  if (g > 0.2 && bl < 0.6 * g) return;                     // gold or orange ray: keep
+  if (r > 0.3 && (g > 0.08 || bl > 0.08)) { c[i] = FIN_RED[0]; c[i + 1] = FIN_RED[1]; c[i + 2] = FIN_RED[2]; }
+}
+
 export const composeA321 = (scene) => ({
-  ...splitModel(scene, { classify, zones: ZONES, rawLength: 98.3 * U, length: 11, axes: AXES }),
+  ...splitModel(scene, { classify, zones: ZONES, rawLength: 98.3 * U, length: 11, axes: AXES, paint }),
   edgeAngle: 40, edgeSkip,
   gloss: true,                                             // airline paint: a glossy clear-coated finish, not the file's matte
+  // the livery's colours (the file's own values): edges between these pairs are drawn as hard paint lines
+  livery: [[FIN_RED, [0.86, 0.86, 0.86]], [FIN_RED, [0.8, 0.42, 0.02]], [[0.86, 0.86, 0.86], [0.51, 0.46, 0.42]],
+    [[0.86, 0.86, 0.86], [0.8, 0.42, 0.02]], [FIN_RED, [0.51, 0.46, 0.42]]],
 });

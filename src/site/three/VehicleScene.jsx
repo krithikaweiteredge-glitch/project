@@ -32,6 +32,31 @@ const FIN = {
   gold:   { metalness: 1, roughness: 0.36, clearcoat: 0.1 },
   solar:  { metalness: 0.5, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.04 },
 };
+/**
+ * A livery painted as vertex colours blends from one colour to the next across each triangle, so on a low-poly
+ * airliner the edge between the red tail and the white fuselage is a pink smear metres wide. Real paint has a
+ * hard line: where the blended colour lies between two livery colours (pairs: [[r,g,b], [r,g,b]] in the file's
+ * linear values), snap it to the nearer one with a narrow soft step, so the line sits half-way between vertices.
+ */
+function sharpLivery(mat, pairs) {
+  const v = (c) => `vec3(${c.map((x) => x.toFixed(4)).join(', ')})`;
+  const glsl = pairs.map(([a, b]) => `lc = snapPair(lc, ${v(a)}, ${v(b)});`).join('\n');
+  mat.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader
+      .replace('void main() {', `vec3 snapPair(vec3 c, vec3 a, vec3 b) {
+  vec3 ab = b - a; float t = clamp(dot(c - a, ab) / dot(ab, ab), 0.0, 1.0);
+  return distance(c, a + ab * t) < 0.03 ? mix(a, b, smoothstep(0.44, 0.56, t)) : c;
+}
+void main() {`)
+      .replace('#include <color_fragment>', `#if defined( USE_COLOR )
+  vec3 lc = vColor.rgb;
+  ${glsl}
+  diffuseColor.rgb *= lc;
+#endif`);
+  };
+  mat.customProgramCacheKey = () => 'livery' + pairs.length;
+}
+
 function finish(hint, base, opacity, zone, map) {
   if (zone) return new THREE.MeshPhysicalMaterial({ color: base, transparent: true, opacity, roughness: 0.05, metalness: 0, clearcoat: 1, depthWrite: false, side: THREE.DoubleSide });
   const f = FIN[hint] || FIN.paint;
@@ -79,6 +104,7 @@ function prepare(model) {
         // a real model's texture can carry alpha it was never meant to use: stay opaque unless the part is fading
         if (model.gloss) {                      // airline paint: keep its colours (vertex paint or texture), give it a clear coat
           o.material = new THREE.MeshPhysicalMaterial({ color: old.color, map: old.map, vertexColors: old.vertexColors, side: THREE.DoubleSide, envMapIntensity: 1.2, ...FIN.paint, roughness: 0.34, clearcoatRoughness: 0.1 });
+          if (model.livery && old.vertexColors) sharpLivery(o.material, model.livery);
         } else { o.material = old.clone(); o.material.side = THREE.DoubleSide; o.material.envMapIntensity = 1.2; }
         o.userData.origTransparent = old.transparent;
       } else o.material = finish(o.userData.mat, base, old.opacity, zone, o.userData.map);
