@@ -80,7 +80,7 @@ function Hero() {
     <section className="hero3d" ref={ref}>
       <div className="hero3d-canvas">
         <Canvas frameloop={visible ? 'always' : 'never'} dpr={[1, 1.5]} gl={{ antialias: true, powerPreference: 'high-performance' }} camera={{ fov: 30 }}
-          onCreated={(st) => { st.gl.toneMapping = THREE.AgXToneMapping; }}>
+          onCreated={(st) => { st.gl.toneMapping = THREE.NeutralToneMapping; /* keeps paint true: AgX greys whites and turns reds orange */ }}>
           <Suspense fallback={null}>
             <BuiltTwin key={look} look={look} phase={phase} insets={insets} />
           </Suspense>

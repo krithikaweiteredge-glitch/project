@@ -19,7 +19,7 @@ function classify(x, y, z, material) {
 }
 
 const ZONES = {
-  avionics: [[0, -8.3, 1.5], [0.6, 1.6, 0.6]],
+  avionics: [[0, -7.3, 1.62], [0.5, 1.2, 0.42]],     // behind the radome (the radar fills the nose): inside the fuselage, measured
   ecs: [[0, -4.0, 1.9], [0.6, 0.9, 0.5]],
   electrical: [[0, -3.2, 1.3], [0.6, 1.0, 0.5]],
   fuel: [[0, -1.0, 1.4], [2.4, 3.0, 0.4]],

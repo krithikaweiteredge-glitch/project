@@ -141,7 +141,7 @@ export default function TwinShowcase() {
       <div className="twin-stagebox">
         {seen && (
           <Canvas shadows="soft" dpr={[1.25, 2]} gl={{ antialias: false, powerPreference: 'high-performance' }} camera={{ fov: 30 }}
-            onCreated={(s) => { s.gl.toneMapping = THREE.AgXToneMapping; }}>
+            onCreated={(s) => { s.gl.toneMapping = THREE.NeutralToneMapping; }}>
             <Suspense fallback={null}>
               <BuiltTwin key={look} look={look} phase={phase} focus={focus} />
             </Suspense>

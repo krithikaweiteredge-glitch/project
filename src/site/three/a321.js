@@ -77,4 +77,5 @@ function edgeSkip(sx, sy, sz) {                            // a point in site un
 export const composeA321 = (scene) => ({
   ...splitModel(scene, { classify, zones: ZONES, rawLength: 98.3 * U, length: 11, axes: AXES }),
   edgeAngle: 40, edgeSkip,
+  gloss: true,                                             // airline paint: a glossy clear-coated finish, not the file's matte
 });

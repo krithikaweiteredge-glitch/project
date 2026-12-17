@@ -236,3 +236,8 @@ body.site .qual-dl { margin-top: 28px; }
   body.site .qual-tabs { grid-template-columns: 1fr; }
   body.site .qual-tabs button + button { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); }
 }
+
+/* status pin on a system inside the 3D airframe: a flat marker, not a glowing ball */
+body.site .twin-pin { width: 12px; height: 12px; padding: 0; border-radius: 50%; border: 2px solid #fff; background: var(--c);
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, .25), 0 1px 4px rgba(15, 23, 42, .35); cursor: pointer; transition: transform .15s, opacity .3s; }
+body.site .twin-pin:hover { transform: scale(1.35); }

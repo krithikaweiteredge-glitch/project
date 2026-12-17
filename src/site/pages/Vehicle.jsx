@@ -213,7 +213,7 @@ function VehicleView({ look, model }) {
           <Systems ids={ids} parts={parts} sel={sel} onPick={setSel} onHover={setHover} counts={counts} />
           <div className="inspx-stage" data-lenis-prevent>
             <Canvas frameloop={inView ? 'always' : 'never'} shadows dpr={[1, 1.75]} gl={{ antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' }} camera={{ fov: 30 }}
-              onCreated={(s) => { gl.current = s.gl; s.gl.toneMapping = THREE.AgXToneMapping; s.gl.toneMappingExposure = 1.1; }}
+              onCreated={(s) => { gl.current = s.gl; s.gl.toneMapping = THREE.NeutralToneMapping; s.gl.toneMappingExposure = 1.0; }}
               onPointerMissed={() => { if (sel) { setSel(null); cmd.current.reset = true; } }}>
               <Suspense fallback={null}>
                 <VehicleScene model={model} parts={parts} progress={progress} inspect sel={sel} hover={hover} insets={insets} look={v.look}

@@ -77,7 +77,10 @@ function prepare(model) {
       const base = old.color.clone();
       if (o.userData.keep) {                    // a real model keeps its own textured material
         // a real model's texture can carry alpha it was never meant to use: stay opaque unless the part is fading
-        o.material = old.clone(); o.userData.origTransparent = old.transparent; o.material.side = THREE.DoubleSide; o.material.envMapIntensity = 1.2;
+        if (model.gloss) {                      // airline paint: keep its colours (vertex paint or texture), give it a clear coat
+          o.material = new THREE.MeshPhysicalMaterial({ color: old.color, map: old.map, vertexColors: old.vertexColors, side: THREE.DoubleSide, envMapIntensity: 1.2, ...FIN.paint, roughness: 0.34, clearcoatRoughness: 0.1 });
+        } else { o.material = old.clone(); o.material.side = THREE.DoubleSide; o.material.envMapIntensity = 1.2; }
+        o.userData.origTransparent = old.transparent;
       } else o.material = finish(o.userData.mat, base, old.opacity, zone, o.userData.map);
       o.castShadow = !zone && o.userData.mat !== 'glass';
       o.receiveShadow = !zone;
@@ -203,45 +206,34 @@ const partAt = (pp, e, out) => out.copy(pp.home).lerp(pp.centre, e);
  * They are also how the systems without a shape of their own (avionics, fuel, hydraulics...) are clicked.
  */
 function Dots({ prep, parts, eRef, showRef, hidden, onSelect, onHover, only }) {
-  const R = prep.radius;
+  // a system inside the shell (or the airframe's hotspot) is marked by a flat pin drawn on the screen, like a map
+  // marker: it reads as a label, never as a loose part floating next to the gear
   const ids = Object.keys(prep.parts).filter((id) => !only || only.has(id));
-  const refs = useRef({});
-  const mats = useMemo(() => Object.fromEntries(ids.map((id) => {
-    const col = new THREE.Color(parts[id] ? healthColor(parts[id].health, parts[id].verdict) : '#94a3b8');
-    return [id, {
-      core: new THREE.MeshBasicMaterial({ color: col.clone().multiplyScalar(2.2), toneMapped: false, transparent: true, depthTest: false }),
-      halo: new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.25, depthWrite: false, depthTest: false }),
-    }];
-  })), [ids.join(), parts]);
-  const v = new THREE.Vector3();
-  useFrame(({ camera }) => {
+  const refs = useRef({}), pins = useRef({});
+  useFrame(() => {
     const on = showRef.current;
     for (const id of ids) {
-      const g = refs.current[id]; if (!g) continue;
+      const g = refs.current[id], el = pins.current[id]; if (!g) continue;
       partAt(prep.parts[id], eRef.current, g.position);
-      const vis = on > 0.02 && !hidden;   // a part is open: no dots in the way
-      g.visible = vis;
-      if (!vis) continue;
-      const m = mats[id]; m.core.opacity = on; m.halo.opacity = on * 0.16;   // steady: no pulsing
-      // the same size on screen at any zoom, so a dot is always easy to see and to click
-      const s = THREE.MathUtils.clamp(camera.position.distanceTo(g.getWorldPosition(v)) * 0.011, R * 0.006, R * 0.03);
-      g.scale.setScalar(s);
+      const vis = on > 0.02 && !hidden;   // a part is open: no pins in the way
+      if (el) { el.style.opacity = vis ? on.toFixed(3) : '0'; el.style.pointerEvents = vis ? 'auto' : 'none'; }
     }
   });
-  const sphere = useMemo(() => new THREE.SphereGeometry(1, 20, 14), []);
-  const hit = useMemo(() => new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false }), []);   // a larger, invisible click target
   return (
-    <group renderOrder={10}>
-      {ids.map((id) => (
-        <group key={id} ref={(el) => (refs.current[id] = el)}
-          onClick={(ev) => { ev.stopPropagation(); onSelect(id); }}
-          onPointerOver={(ev) => { ev.stopPropagation(); onHover(id); document.body.style.cursor = 'pointer'; }}
-          onPointerOut={() => { onHover(null); document.body.style.cursor = ''; }}>
-          <mesh geometry={sphere} material={mats[id].core} scale={0.5} renderOrder={11} userData={{ component: id, dot: true }} />
-          <mesh geometry={sphere} material={mats[id].halo} scale={0.95} renderOrder={10} userData={{ component: id, dot: true }} />
-          <mesh geometry={sphere} material={hit} scale={1.8} userData={{ component: id, dot: true }} />
-        </group>
-      ))}
+    <group>
+      {ids.map((id) => {
+        const col = parts[id] ? healthColor(parts[id].health, parts[id].verdict) : '#94a3b8';
+        return (
+          <group key={id} ref={(el) => (refs.current[id] = el)}>
+            <Html center zIndexRange={[20, 0]}>
+              <button type="button" className="twin-pin" ref={(el) => (pins.current[id] = el)} style={{ '--c': col }}
+                title={parts[id]?.name || id} aria-label={parts[id]?.name || id}
+                onClick={(ev) => { ev.stopPropagation(); onSelect(id); }}
+                onPointerEnter={() => onHover(id)} onPointerLeave={() => onHover(null)} />
+            </Html>
+          </group>
+        );
+      })}
     </group>
   );
 }
@@ -305,7 +297,11 @@ function Detailed({ prep, parts, eRef, showRef, look, hide = null, onSelect, onH
       let fit = Math.max(sz.x, sz.y, sz.z) / 2.2;
       // an actuator is sized like an actuator, the same on every surface of an aircraft: not stretched to a long
       // aileron, and not shrunk where the simplified model leaves only a sliver of the surface
-      if (id.includes('actuator')) fit = (prep.radius * 0.14) / 2.2;
+      // and never thicker than the surface it sits in (a real aileron servo is ~0.6 m on a 44 m airliner)
+      if (id.includes('actuator')) {
+        const thin = Math.min(sz.x, sz.y, sz.z) / 0.9;                // the model is ~0.9 tall with its valve block
+        fit = THREE.MathUtils.clamp(thin, (prep.radius * 0.03) / 2.2, (prep.radius * 0.14) / 2.2);
+      }
       const k = Math.max(on, 0.001);
       const engine = id === 'engine' || id === 'apu' || id.startsWith('engine_');
       if (pp.zone || engine) {
@@ -320,7 +316,7 @@ function Detailed({ prep, parts, eRef, showRef, look, hide = null, onSelect, onH
           g.visible = on > 0.02 && !hide;
           return;
         }
-        if (m) fit = Math.min(fit, Math.min(sz.x / Math.max(m.x, 1e-3), sz.y / Math.max(m.y, 1e-3), sz.z / Math.max(m.z, 1e-3)) * 1.5);
+        if (m) fit = Math.min(fit, Math.min(sz.x / Math.max(m.x, 1e-3), sz.y / Math.max(m.y, 1e-3), sz.z / Math.max(m.z, 1e-3)));   // stays inside its bay
       }
       g.scale.setScalar(fit * k);
       g.visible = on > 0.02 && !hide;   // (a part opened in the inspector shows its own close-up; the rest step back)
@@ -497,7 +493,7 @@ export default function VehicleScene({ model, parts, progress, inspect, sel, hov
         // Its status shows on its dot at the structural hotspot; in the inspector the shell is the see-through outline.
         const shell = id === 'airframe', skin = inspect && shell;
         if (skin) m.color.copy(o.userData.baseColor).lerp(XRAY, 0.6);
-        else m.color.copy(o.userData.baseColor).lerp(tmp.set(hc), shell ? 0 : c * (o.userData.keep ? 0.12 : isSel ? 0.35 : inspect ? 0.22 : 0.3));
+        else m.color.copy(o.userData.baseColor).lerp(tmp.set(hc), shell ? 0 : c * (o.userData.keep ? (isSel ? 0.12 : 0) : isSel ? 0.35 : inspect ? 0.22 : 0.3));   // a real aircraft's livery is never repainted by health: its parts show health by their glow
         m.emissive.set(hc);
         m.emissiveIntensity = skin || shell ? 0 : isSel ? 0.45 : isHover ? 0.35 : isFlag ? c * 0.25 : c * (inspect ? 0.08 : 0.05);
         const ghost = show && id !== show && !isHover;
@@ -551,6 +547,8 @@ export default function VehicleScene({ model, parts, progress, inspect, sel, hov
       <color attach="background" args={[BG]} />
       <fog attach="fog" args={[BG, R * (light ? 10 : 6), R * (light ? 28 : 16)]} />
       <ambientLight intensity={0.3} />
+      {/* soft sky fill: the sides of a fuselage face away from the high key light, and white paint must still read white */}
+      <hemisphereLight args={['#ffffff', '#c4c7cd', 0.75]} />
       <directionalLight position={[R * 2, R * 4, R * 2]} intensity={2.4} color="#fff4e6" castShadow={!lite}
         shadow-mapSize={[2048, 2048]} shadow-bias={-0.0002} shadow-normalBias={0.02}
         shadow-camera-left={-R * 3} shadow-camera-right={R * 3} shadow-camera-top={R * 3} shadow-camera-bottom={-R * 3} shadow-camera-far={R * 12} />
@@ -605,7 +603,7 @@ export default function VehicleScene({ model, parts, progress, inspect, sel, hov
       {!lite && (
         <EffectComposer multisampling={4}>
           <Bloom mipmapBlur luminanceThreshold={0.85} luminanceSmoothing={0.2} intensity={0.6} />
-          <ToneMapping mode={ToneMappingMode.AGX} />
+          <ToneMapping mode={ToneMappingMode.NEUTRAL} />   {/* true paint colours: AgX greys white and turns red orange */}
         </EffectComposer>
       )}
     </>
