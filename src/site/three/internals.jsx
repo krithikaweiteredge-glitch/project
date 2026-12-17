@@ -79,9 +79,8 @@ function Turbofan({ c, shaft = false }) {
           );
         })}
       </group>
-      {/* combustor ring with flames */}
+      {/* combustor ring */}
       <mesh position={[-0.2, 0, 0]} rotation={[0, Math.PI / 2, 0]} material={combM}><torusGeometry args={[R * 0.6, 0.09, 20, 64]} /></mesh>
-      {ring(10, (a, i) => <mesh key={i} ref={(el) => (flames.current[i] = el)} material={flame} position={[-0.2, Math.cos(a) * R * 0.6, Math.sin(a) * R * 0.6]}><sphereGeometry args={[0.05, 12, 12]} /></mesh>)}
       {/* turbine stages */}
       <group ref={lp}>
         {[0, 1, 2].map((s) => (
@@ -128,7 +127,6 @@ function PistonEngine({ c }) {
           <RoundedBox args={[0.36, 0.34, 0.12]} radius={0.03} position={[x, 0, side * 0.72]} material={cylM} />
           <mesh ref={(el) => (pistons.current[i] = el)} position={[x, 0, side * 0.42]} rotation={[Math.PI / 2, 0, 0]} material={steel}><cylinderGeometry args={[0.15, 0.15, 0.1, 28]} /></mesh>
           <mesh position={[x, 0.12, side * 0.8]} rotation={[Math.PI / 2, 0, 0]} material={ignM}><cylinderGeometry args={[0.025, 0.025, 0.12, 12]} /></mesh>
-          <mesh ref={(el) => (sparks.current[i] = el)} position={[x, 0.04, side * 0.62]} material={spark}><sphereGeometry args={[0.04, 12, 12]} /></mesh>
         </group>
       ))}
     </group>
@@ -494,11 +492,10 @@ function Turboshaft({ c }) {
         <mesh rotation={[0, 0, Math.PI / 2]} material={steel}><cylinderGeometry args={[0.03, 0.03, 1.1, 16]} /></mesh>
       </group>
       {[0.34, 0.04].map((x) => <mesh key={x} position={[x, 0, 0]} rotation={[0, Math.PI / 2, 0]} material={alu}><torusGeometry args={[0.31, 0.035, 12, 48]} /></mesh>)}
-      {/* annular combustor, fuel manifold and injectors, flames */}
+      {/* annular combustor, fuel manifold and injectors */}
       <mesh position={[-0.2, 0, 0]} rotation={[0, Math.PI / 2, 0]} material={cast}><torusGeometry args={[0.22, 0.085, 20, 64]} /></mesh>
       <mesh position={[-0.2, 0, 0]} rotation={[0, Math.PI / 2, 0]} material={brass}><torusGeometry args={[0.4, 0.012, 8, 64]} /></mesh>
       {ring(12, (a, i) => <mesh key={i} position={[-0.2, Math.cos(a) * 0.35, Math.sin(a) * 0.35]} rotation={[a, 0, 0]} material={brass}><cylinderGeometry args={[0.012, 0.012, 0.1, 8]} /></mesh>)}
-      {ring(10, (a, i) => <mesh key={i} ref={(el) => (flames.current[i] = el)} material={flame} position={[-0.2, Math.cos(a) * 0.22, Math.sin(a) * 0.22]}><sphereGeometry args={[0.04, 10, 10]} /></mesh>)}
       {/* free power turbine: two stages driving the output shaft forward through the core */}
       <group ref={pt}>
         {turbine(-0.6, 0.32, 'p1', turbM)}{turbine(-0.72, 0.33, 'p2', turbM)}

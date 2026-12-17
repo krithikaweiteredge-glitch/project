@@ -49,10 +49,6 @@ def _disc(parent, x, rh, w, m, bore=0.04):
     obj(lathe([(x - w / 2, bore), (x + w / 2, bore), (x + w * 0.3, rh * 0.6), (x + w * 0.6, rh), (x - w * 0.6, rh), (x - w * 0.3, rh * 0.6)], 'x', 48, close=True), m, parent)
 
 
-def _flames(x, rc, n, r=0.016, k=3.2):
-    for i in range(n):
-        obj(place(sphere(r, 10, scale=(k, 1, 1)), 'x', x, rc, i * TAU / n), 'flame', name='flame', flicker=round(i * 1.7, 2), solo=1)
-
 
 def _liner(xc, rc, ax, ar, sub='combustor', a0=LO, a1=HI):
     pts = [(xc + ax * cos(t), rc + ar * sin(t)) for t in [radians(25 + k * 15.5) for k in range(21)]]
@@ -124,12 +120,11 @@ def cfm56():
     obj(rings, 'steel')
     obj(merge([rod((0.42, -0.3, 0.33), (0.12, -0.28, 0.32), 0.022, 16), rod((0.12, -0.28, 0.32), (0.0, -0.27, 0.31), 0.01, 10)]), 'case_paint', bevel=0.003)
     obj(tf(tube(0.05, 0.04, 0.78, 'x', 32), (0.03, 0, 0)), 'steel', hp)
-    # single annular combustor, 20 fuel nozzles and two igniters, flame
+    # single annular combustor, 20 fuel nozzles and two igniters
     rc = 0.215
     _liner(-0.19, rc, 0.1, 0.05)
     _nozzles(-0.08, 0.31, rc, 20)
     obj(merge([rod((-0.15, -0.32, 0.05), (-0.15, -0.26, 0.04), 0.01, 10), rod((-0.15, -0.32, -0.05), (-0.15, -0.26, -0.04), 0.01, 10)]), 'ceramic', None, 'combustor')
-    _flames(-0.2, rc, 20)
     # HPT (1 stage) on the HP spool; LPT (4 stages) on the fan shaft; turbine rear frame
     obj(blade_row(40, 'x', -0.285, 0.17, core(-0.285) - 0.006, 0.04, 0.04, -50, -50, t0=0.13, camber=0.1, ns=2, n=6), 'inconel', None, 'turbine')
     obj(blade_row(80, 'x', -0.32, 0.175, core(-0.32) - 0.008, 0.034, 0.03, 40, 52, t0=0.15, camber=0.1, ns=3, n=6), 'hot', hp, 'turbine')
@@ -220,7 +215,6 @@ def fighter(kind='f404'):
     rc = RF * 0.64
     _liner(xc, rc, 0.09, 0.04)
     _nozzles(xc + 0.1, oc(xc + 0.1) - 0.01, rc, 18)
-    _flames(xc - 0.01, rc, 18, 0.013)
     # turbines
     obj(blade_row(36, 'x', xhpt + 0.04, RF * 0.5, core(xhpt + 0.04) - 0.004, 0.035, 0.035, -50, -50, t0=0.13, camber=0.1, ns=2, n=6), 'inconel', None, 'turbine')
     obj(blade_row(64, 'x', xhpt, RF * 0.52, core(xhpt) - 0.006, 0.03, 0.028, 40, 52, t0=0.15, camber=0.1, ns=3, n=6), 'hot', hp, 'turbine')
@@ -249,8 +243,6 @@ def fighter(kind='f404'):
         for j in range(10):
             add(holes, place(sphere(0.005, 6), 'x', xab0 - 0.04 - k * (xab0 - xab1 - 0.08) / 13, RM - 0.031, LO + (j + 0.5) * pi / 10))
     obj(holes, 'dark', smooth=None)
-    for i in range(16):
-        obj(place(sphere(0.02, 10, scale=(4.5, 1, 1)), 'x', xs - 0.18, RM * (0.3 if i % 2 else 0.6), i * TAU / 16), 'flame', name='flame', flicker=round(i * 1.3, 2), solo=1)
     # nozzle: convergent petals and seals, then divergent petals; the AL-31FP's swivels on its gimbal ring
     nz = grp((xab1, 0, 0), name='nozzle', **({'wobble': '0.06:0.7'} if al else {}))
     n = 16
@@ -321,7 +313,6 @@ def apu():
     obj(lathe(pts, 'x', 64, LO, HI, close=True), 'tbc', None, 'combustor')
     obj(lathe([(-0.03, 0.17), (-0.03, 0.25), (-0.0, 0.27), (0.02, 0.27), (0.02, 0.255), (0.0, 0.255), (-0.015, 0.17)], 'x', 64, LO, HI, close=True), 'inconel', None, 'combustor')
     _nozzles(-0.33, 0.37, 0.29, 12)
-    _flames(-0.24, 0.29, 14, 0.014, 4)
     # two-stage axial turbine
     for k, x in enumerate((-0.06, -0.13)):
         obj(blade_row(36, 'x', x + 0.032, 0.11, 0.2 + k * 0.01, 0.03, 0.03, -48, -48, t0=0.13, camber=0.1, ns=2, n=6), 'inconel', None, 'turbine')

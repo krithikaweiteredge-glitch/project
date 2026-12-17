@@ -6,8 +6,6 @@
 #   spin     "axis:rad/s"                 a rotating group
 #   osc      "axis:amp:rad/s:phase"       a group sliding back and forth about where it is
 #   wobble   "amp:rad/s"                  a swashplate tilting round
-#   flicker  phase                        a flame
-#   spark    phase                        a spark plug firing with the crank
 from lib import *
 from engines import cfm56, fighter, apu
 
@@ -76,7 +74,6 @@ def piston_engine():
             obj(merge([tf(cyl(0.026, 0.03, 'z', 6), (x, dy, side * 0.785)), tf(cyl(0.018, 0.07, 'z', 16), (x, dy, side * 0.83))]), 'steel', None, 'ignition')
             obj(tf(cyl(0.022, 0.06, 'z', 16), (x, dy, side * 0.885)), 'ceramic', None, 'ignition')
             pipe([(x, dy, side * 0.92), (x - 0.05, dy * 1.6, side * 0.95), (x * 0.5 - 0.3, dy * 2.6, side * 0.6), (-0.62, 0.3 if dy > 0 else -0.05, side * 0.16)], 0.011, 'wire_black' if dy < 0 else 'wire_red', None, 'ignition')
-        obj(place(sphere(0.04, 12), 'z', side * 0.6, 0, 0) and tf(sphere(0.04, 12), (x, 0, side * 0.6)), 'spark', name='spark', spark=round(i * pi / 2, 4), solo=1)
     obj(merge([box(0.12, 0.16, 0.1, (-0.62, 0.12, s * 0.16)) for s in (-1, 1)]), 'anod_black', None, 'ignition', bevel=0.012)
     # induction: the turbo feeds a pressurised airbox on top; two carburettors, each feeding the two cylinders on its side
     obj(box(0.36, 0.1, 0.5, (0, 0.52, 0)), 'alu', bevel=0.03, bseg=3)
@@ -577,8 +574,6 @@ def turboshaft():
               [(-0.2 + 0.09 * cos(t), 0.22 + 0.055 * sin(t)) for t in [radians(335 - k * 15.5) for k in range(21)]], 'x', 64, LO, HI, close=True), 'tbc', None, 'combustor')
     obj(tf(torus(0.4, 0.012, 'x', 64, 8, LO, HI), (-0.2, 0, 0)), 'brass', None, 'combustor')
     obj(ring_of(6, lambda a, i: place(rod((0, 0, 0), (0, 0.1, 0), 0.012, 8), 'x', -0.2, 0, 0) and tf(rot_about(rod((0, 0.4, 0), (0, 0.3, 0), 0.012, 8), 'x', a), (-0.2, 0, 0)), LO + pi / 12, HI + pi / 12), 'brass', None, 'combustor')
-    for i in range(10):
-        obj(place(sphere(0.022, 10, scale=(3, 1, 1)), 'x', -0.22, 0.22, i * TAU / 10), 'flame', name='flame', flicker=round(i * 1.7, 2), solo=1)
     for x, r in ((-0.6, 0.32), (-0.72, 0.33)):
         obj(blade_row(40, 'x', x, r * 0.55, r * 0.97, 0.04, 0.036, 38, 55, t0=0.12, camber=0.09, ns=3, n=6), 'inconel', pt, 'turbine')
         obj(lathe([(x - 0.02, 0.02), (x + 0.02, 0.02), (x + 0.015, r * 0.55), (x - 0.015, r * 0.55)], 'x', 40, close=True), 'inconel', pt)
