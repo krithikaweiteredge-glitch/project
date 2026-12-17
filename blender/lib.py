@@ -345,12 +345,15 @@ def obj(bm, m, parent=None, sub=None, smooth=40, bevel=0.0, bseg=2, name='part',
     bm.to_mesh(me)
     bm.free()
     o = _finish_mesh(me, m, parent, sub, smooth, props, name)
+    if not bevel and smooth is not None and len(me.vertices) < 2500 and m not in ('shell', 'glass', 'fuel', 'oil'):
+        bevel, bseg = 0.0025, 1          # machined parts are never razor-edged: a fine chamfer catches the light
     if bevel:
         md = o.modifiers.new('bevel', 'BEVEL')
         md.width = bevel
         md.segments = bseg
         md.limit_method = 'ANGLE'
         md.angle_limit = radians(50)
+        md.harden_normals = True         # flat faces stay flat next to the chamfer: crisp, even shading
     return o
 
 

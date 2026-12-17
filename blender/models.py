@@ -163,7 +163,19 @@ def rotor(blades=4, prop=False):
             b = blade_y(0.12, 1.3, 0.2, 0.07, 52, 12, t0=0.13, t1=0.06, camber=0.05, ns=10, n=10, sweep=0.0, lean=0.04)
             obj(rot_about(b, 'y', a), 'carbon', spin, 'blades|balance')
             obj(rot_about(blade_y(1.22, 1.3, 0.085, 0.07, 14, 12, t0=0.065, ns=1, n=10), 'y', a), 'paint_yellow', spin, 'blades|balance')
-        obj(tf(cyl(0.11, 0.5, 'y', 32, 0.14), (0, -0.55, 0)), 'cast')
+        obj(bolts(10, 0.155, 'y', -0.08, 0.009, 0.006, face=-1), 'steel', spin)                     # spinner bulkhead screws
+        for i in range(blades):
+            a = i * TAU / blades
+            r = lambda b: rot_about(b, 'y', a)
+            obj(r(tf(cyl(0.055, 0.16, 'x', 32, 0.05), (0.25, 0, 0))), 'alu', spin, 'hub', bevel=0.004)  # root ferrule
+            obj(r(merge([tf(torus(0.06, 0.008, 'x', 32, 6), (x, 0, 0)) for x in (0.2, 0.3)])), 'steel', spin)
+            obj(r(merge([tf(cyl(0.009, 0.03, 'z', 6), (x, 0, 0.065)) for x in (0.2, 0.3)])), 'steel', spin)  # clamp bolts
+        obj(tf(tube(0.17, 0.05, 0.03, 'y', 48), (0, -0.37, 0)), 'steel', spin, bevel=0.004)          # prop flange
+        obj(bolts(6, 0.13, 'y', -0.385, 0.014, 0.012, face=-1), 'steel', spin)
+        obj(tf(cyl(0.11, 0.5, 'y', 48, 0.14), (0, -0.55, 0)), 'cast', smooth=50)
+        obj(tf(tube(0.115, 0.06, 0.02, 'y', 48), (0, -0.395, 0)), 'rubber')                         # output shaft seal
+        obj(tf(tube(0.16, 0.13, 0.03, 'y', 48), (0, -0.78, 0)), 'cast', bevel=0.004)                  # gearbox mounting flange
+        obj(bolts(8, 0.145, 'y', -0.765, 0.011, 0.01), 'steel')
         return [['blades', 'Blades', [1.0, 0.12, 0]], ['hub', 'Hub', [0, 0.3, 0.25]]]
 
     # transmission top, mast, servo actuators to the swashplate
@@ -510,7 +522,26 @@ def ecs():
     fan = grp((0.95, 0, 0), name='fan', spin='x:12')
     obj(merge([cyl(0.07, 0.08, 'x', 24), blade_row(11, 'x', 0, 0.07, 0.235, 0.07, 0.06, 30, 50, t0=0.08, ns=3, n=6)]), 'dark', fan, 'fan')
     pipe([[(-0.15, 0.3, 0), (0.05, 0.3, 0), (0.18, 0.18, 0), (0.2, 0.06, 0)], [(-0.15, -0.3, 0), (0.1, -0.35, 0), (0.6, -0.38, 0), (0.78, -0.22, 0)]], 0.07, 'alu', res=12)
-    obj(merge([tf(torus(0.075, 0.012, 'y', 32, 6), (0.03, 0.3, 0)) if False else tf(torus(0.075, 0.012, 'x', 32, 6), (-0.08, 0.3, 0)), tf(torus(0.075, 0.012, 'x', 32, 6), (-0.08, -0.3, 0))]), 'steel')
+    obj(merge([tf(torus(0.075, 0.012, 'x', 32, 6), (-0.08, 0.3, 0)), tf(torus(0.075, 0.012, 'x', 32, 6), (-0.08, -0.3, 0))]), 'steel')
+    # temperature-control (bypass) valve: butterfly body, actuator, connector
+    obj(tf(tube(0.09, 0.068, 0.07, 'x', 40), (0.0, 0.3, 0)), 'cast', None, 'air cycle machine', bevel=0.004)
+    obj(merge([rod((0, 0.38, 0), (0, 0.4, 0), 0.015, 12), box(0.12, 0.12, 0.12, (0, 0.46, 0))]), 'anod_black', bevel=0.01)
+    obj(merge([tf(cyl(0.03, 0.05, 'x', 20), (0.085, 0.47, 0))]), 'olive')
+    obj(merge([tf(cyl(0.008, 0.012, 'y', 6), (dx, 0.525, dz)) for dx in (-0.045, 0.045) for dz in (-0.045, 0.045)]), 'steel')
+    # water separator in the turbine-outlet duct, with its drain
+    obj(merge([tf(cyl(0.12, 0.24, 'x', 40), (0.35, -0.37, 0)), tf(sphere(0.12, 32, (0.23, -0.37, 0), scale=(0.35, 1, 1))),
+               tf(sphere(0.12, 32, (0.47, -0.37, 0), scale=(0.35, 1, 1)))]), 'case_paint', None, 'air cycle machine', smooth=50)
+    obj(merge([tf(torus(0.122, 0.01, 'x', 40, 6), (x, -0.37, 0)) for x in (0.25, 0.45)]), 'steel')
+    pipe([(0.35, -0.49, 0.0), (0.35, -0.55, 0.04), (0.35, -0.57, 0.14)], 0.012, 'rubber')
+    # V-band clamps where the ducts meet the scrolls
+    obj(merge([tf(torus(0.078, 0.014, 'y', 32, 6), (0.2, 0.08, 0)), tf(torus(0.078, 0.014, 'x', 32, 6), (0.7, -0.3, 0), (0, 0, -0.9))]), 'steel')
+    # duct temperature sensor
+    obj(merge([tf(cyl(0.014, 0.08, 'z', 12), (0.6, -0.38, 0.1)), tf(cyl(0.02, 0.02, 'z', 6), (0.6, -0.38, 0.13)),
+               tf(cyl(0.022, 0.04, 'z', 16), (0.6, -0.38, 0.16))]), 'steel')
+    # mounting tray, feet under both scrolls and the heat exchanger
+    obj(box(2.0, 0.03, 0.56, (0.05, -0.56, 0)), 'alu_dark', bevel=0.006)
+    obj(merge([box(0.12, 0.2, 0.3, (x, -0.45, 0)) for x in (0.22, 0.74)] + [box(0.1, 0.07, 0.5, (x, -0.51, 0)) for x in (-0.85, -0.25)]), 'cast', bevel=0.01)
+    obj(merge([tf(cyl(0.012, 0.02, 'y', 6), (x, -0.535, z)) for x in (-0.85, -0.25, 0.22, 0.74) for z in (-0.2, 0.2)]), 'steel')
     return [['heat exchanger', 'Heat exchanger', [-0.55, 0.58, 0.3]], ['air cycle machine', 'Air cycle machine', [0.5, 0.42, 0.2]], ['fan', 'Fan', [0.95, -0.34, 0]]]
 
 
@@ -553,6 +584,8 @@ def shaft():
         obj(merge([box(0.1, 0.38, 0.06, (x, -0.28, 0)), box(0.22, 0.03, 0.3, (x, -0.46, 0))]), 'cast', bevel=0.01)
         obj(merge([tf(cyl(0.012, 0.03, 'y', 6), (x + dx, -0.44, dz)) for dx in (-0.07, 0.07) for dz in (-0.1, 0.1)]), 'steel')
         obj(tf(tube(0.085, 0.07, 0.03, 'x', 32), (x + 0.15, 0, 0)), 'steel', s)
+        obj(merge([tf(cyl(0.008, 0.04, 'y', 6), (x, 0.17, 0)), sphere(0.011, 10, (x, 0.195, 0))]), 'brass')        # grease nipple
+    obj(merge([place(box(0.05, 0.012, 0.035), 'x', x, 0.075, a) for x, a in ((-0.25, 4.2), (0.62, 5.1))]), 'steel', s)   # balance weights
     for x in (-1.15, 1.15):
         obj(merge([tf(cyl(0.17, 0.012, 'x', 6), (x + dx, 0, 0)) for dx in (-0.03, -0.015, 0, 0.015, 0.03)]), 'steel', s, 'couplings', bevel=0.004)
         obj(merge([tf(cyl(0.18, 0.03, 'x', 6), (x + d, 0, 0)) for d in (-0.06, 0.06)]), 'cast', s, 'couplings', bevel=0.006)
