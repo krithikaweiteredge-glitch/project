@@ -619,6 +619,9 @@ function heliRotor(b, id, pos, r, blades = 4, chord = 0.055, hubScale = 1) {
  *  stabiliser with end plates, four-blade hingeless main rotor, skids on bowed cross tubes */
 function helicopter() {
   const b = new Builder();
+  // small outside fittings (probes, cutters, grilles, exhausts, antennas, lights): solid on the helicopter, but when the
+  // shell turns to glass they fade out with it, instead of hanging round the outline as loose grey plates
+  const fit = (m) => { m.userData.fitting = true; return m; };
   const CAMO = { mat: 'matte', map: 'camo' }, SKIN = { mat: 'matte', map: 'camoBody' }, DARK = 0x262a22, GLASS = 0x0b1016, FRAME = 0x1d211b;
   // body and tail boom in one smooth shell: [x, top, bottom, half-width]
   const body = [
@@ -637,16 +640,16 @@ function helicopter() {
   for (const [x0, x1] of [[1.66, 0.92], [0.62, -0.7]]) {                                                  // door outlines
     for (const a of [[-0.35, -0.3], [Math.PI + 0.3, Math.PI + 0.35]]) panel(x0, x1, a[0], a[1], FRAME, 1.008, 'paint');
   }
-  b.add(cyl(0.012, 0.012, 0.5, false, 12), [2.85, 0.42, 0.22], [0, 0, Math.PI / 2], 'metal', 0xb8bdc3);          // pitot probes
-  b.add(cyl(0.012, 0.012, 0.5, false, 12), [2.85, 0.42, -0.22], [0, 0, Math.PI / 2], 'metal', 0xb8bdc3);
-  b.add(rbox(0.5, 0.2, 0.03, 0.01), [1.75, 1.04, 0], [0, 0, -0.5], 'metal', DARK);                             // wire-strike cutter
+  fit(b.add(cyl(0.012, 0.012, 0.5, false, 12), [2.85, 0.42, 0.22], [0, 0, Math.PI / 2], 'metal', 0xb8bdc3));          // pitot probes
+  fit(b.add(cyl(0.012, 0.012, 0.5, false, 12), [2.85, 0.42, -0.22], [0, 0, Math.PI / 2], 'metal', 0xb8bdc3));
+  fit(b.add(rbox(0.5, 0.2, 0.03, 0.01), [1.75, 1.04, 0], [0, 0, -0.5], 'metal', DARK));                             // wire-strike cutter
   // engine cowling on the roof: intakes at the front, the two Shakti exhausts angled out at the back
   const cowl = [[1.3, 0.97, 0.9, 0.28], [0.95, 1.3, 0.86, 0.55], [0.2, 1.4, 0.86, 0.6], [-1.2, 1.38, 0.86, 0.6], [-2.0, 1.2, 0.82, 0.46], [-2.7, 0.95, 0.76, 0.22]];
   b.add(loftGeo(cowl, { n: 3.2 }), null, null, 'paint', 0xffffff, CAMO);
   for (const z of [1, -1]) {
-    b.add(rbox(0.45, 0.24, 0.04, 0.05), [0.62, 1.12, z * 0.57], [0, z * 0.12, 0], 'metal', DARK);              // intake grille
+    fit(b.add(rbox(0.45, 0.24, 0.04, 0.05), [0.62, 1.12, z * 0.57], [0, z * 0.12, 0], 'metal', DARK));              // intake grille
     const ex = cyl(0.13, 0.15, 0.42, true, 32); ex.rotateZ(Math.PI / 2); ex.rotateY(z * 0.55);
-    b.add(ex, [-1.85, 1.16, z * 0.5], null, 'metal', 0x3b3529);                                                 // exhaust
+    fit(b.add(ex, [-1.85, 1.16, z * 0.5], null, 'metal', 0x3b3529));                                                 // exhaust
   }
   b.add(rbox(4.4, 0.12, 0.2, 0.05), [-4.1, 0.8, 0], null, 'paint', 0xffffff, CAMO);                             // tail-shaft cover
   // tail: swept fin (tail rotor on the left), small ventral fin, stabiliser with end plates
@@ -678,30 +681,33 @@ function helicopter() {
     sk(cyl(0.045, 0.045, 3.2, false, 32), [0.1, -1.25, z], [0, 0, Math.PI / 2], DARK, 'paint');
     const toe = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(1.7, -1.25, z), new THREE.Vector3(1.95, -1.2, z), new THREE.Vector3(2.08, -1.04, z)]), 12, 0.045, 12);
     sk(toe, null, null, DARK, 'paint');
+    // boarding step: a tread on two short brackets standing on the skid tube, just ahead of the rear cross tube.
+    // Part of the gear, so it goes wherever the gear goes (and gives way with it to the detailed skid model)
+    sk(rbox(0.36, 0.025, 0.16, 0.008), [-0.35, -1.1, z * 1.06], null, 0x55595f, 'metal');                     // tread, outboard
+    for (const dx of [-0.13, 0.13]) sk(rbox(0.03, 0.13, 0.03, 0.006), [-0.35 + dx, -1.17, z], null, 0x3d4046, 'metal');  // brackets on the tube
   }
   for (const x of [0.95, -0.8]) {
     const V = (zz, y) => new THREE.Vector3(x, y, zz);
     sk(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(0.86, -1.25), V(0.8, -1.0), V(0.58, -0.8), V(0, -0.74), V(-0.58, -0.8), V(-0.8, -1.0), V(-0.86, -1.25)]), 48, 0.04, 12), null, null, DARK, 'paint');
   }
-  // details: sliding-door tracks and handles, boarding steps, antennas, lights, searchlight, lower wire cutter
+  const nDetail = b.group.children.length;
+  // details: sliding-door tracks and handles, antennas, lights, searchlight, lower wire cutter
   panel(0.62, -0.95, 0.8, 0.85, FRAME, 1.012, 'metal'); panel(0.62, -0.95, Math.PI - 0.85, Math.PI - 0.8, FRAME, 1.012, 'metal');
   for (const z of [1, -1]) {
     for (const x of [1.05, 0.45]) b.add(rbox(0.12, 0.03, 0.03, 0.01), [x, 0.02, z * 0.835], null, 'metal', 0x9aa0a6);      // door handles
-    // boarding steps clamped on top of the cross tubes, outboard (where the bowed tube is at y -0.945, radius 0.04)
-    for (const x of [0.95, -0.8]) {
-      b.add(rbox(0.3, 0.025, 0.13, 0.008), [x, -0.875, z * 0.74], null, 'metal', 0x55595f);                                  // step tread
-      b.add(rbox(0.07, 0.05, 0.09, 0.01), [x, -0.91, z * 0.74], null, 'metal', 0x3d4046);                                    // clamp on the tube
-    }
     b.add(sph(0.035, 0, Math.PI * 2, 0, Math.PI), [-5.38, 0.62, z * 1.035], null, 'glass', z > 0 ? 0x2bd46a : 0xe0352b);    // nav lights on the end plates' outer faces (green right, red left)
   }
   b.add(rbox(0.24, 0.18, 0.02, 0.008), [-1.5, 1.46, 0], [0, 0, -0.35], 'metal', DARK);                                      // blade antennas
   b.add(rbox(0.22, 0.16, 0.02, 0.008), [0.6, -0.85, 0], [0, 0, 0.4], 'metal', DARK);
   b.add(rbox(0.2, 0.14, 0.02, 0.008), [-0.45, -0.83, 0], [0, 0, 0.4], 'metal', DARK);
   b.add(cyl(0.008, 0.008, 0.6, false, 8), [-3.2, 1.02, 0], [0, 0, 0.6], 'metal', 0x2a2c30);                                  // whip antenna
-  b.add(sph(0.05), [-0.95, 1.42, 0], null, 'glass', 0xd0302a);                                                               // anti-collision beacon
+  // anti-collision beacon: a low red lens on a dark base, seated on the cowling (not a bare red ball)
+  b.add(cyl(0.05, 0.06, 0.04, false, 24), [-0.95, 1.38, 0], null, 'metal', 0x2a2c30);
+  b.add(sph(0.035, 0, Math.PI * 2, 0, Math.PI / 2), [-0.95, 1.4, 0], null, 'glass', 0x9c2a24);
   b.add(sph(0.11, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), [1.7, -0.75, 0], null, 'glass', 0xcfd6dd);                    // searchlight
   b.add(rbox(0.42, 0.14, 0.03, 0.01), [2.45, -0.74, 0], [0, 0, 0.55], 'metal', DARK);                                       // lower wire cutter
   b.add(cyl(0.02, 0.02, 0.32, false, 10), [-5.85, 0.32, 0], [0, 0, 0.5], 'metal', 0x55595f);                                // tail bumper
+  b.group.children.slice(nDetail).forEach(fit);
   zone(b, 'avionics', [0.6, 0.4, 0.8], [2.2, -0.2, 0]); zone(b, 'electrical', [0.6, 0.4, 0.8], [1.1, -0.45, 0]);
   zone(b, 'hydraulics_1', [0.4, 0.3, 0.3], [0.75, 1.05, 0.3]); zone(b, 'hydraulics_2', [0.4, 0.3, 0.3], [0.75, 1.05, -0.3]);
   return b;

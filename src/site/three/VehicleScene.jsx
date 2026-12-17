@@ -502,11 +502,14 @@ export default function VehicleScene({ model, parts, progress, inspect, sel, hov
         const m = o.material, id = o.userData.component;
         if (o.userData.body) {
           // the airframe: solid on the home page, a ghost in the inspector so the components inside show
-          m.opacity = THREE.MathUtils.lerp(m.opacity, inspect ? (only || (show && !frameOpen) ? 0 : 0.16) : (1 - 0.88 * rev) * (show ? 0.4 : 1), 0.12);
+          // (a small outside fitting - an antenna, a probe, a light - fades out entirely: as glass it would hang round the
+          // outline like a loose plate)
+          const fitting = !!o.userData.fitting;
+          m.opacity = THREE.MathUtils.lerp(m.opacity, inspect ? (only || (show && !frameOpen) || fitting ? 0 : 0.16) : (1 - (fitting ? 1 : 0.88) * rev) * (show ? 0.4 : 1), 0.12);
           if (inspect) m.color.lerp(XRAY, 0.2);
           m.depthWrite = m.opacity > 0.6;
           dimShine(o, m);
-          o.visible = !inspect || m.opacity > 0.01;
+          o.visible = (!inspect && !fitting) || m.opacity > 0.01;
           if (o.userData.keep || inspect) { const want = m.opacity < 0.98 || !!o.userData.origTransparent; if (m.transparent !== want) { m.transparent = want; m.needsUpdate = true; } }
           return;
         }
