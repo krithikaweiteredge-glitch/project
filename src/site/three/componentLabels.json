@@ -5,8 +5,8 @@
    "Cylinders",
    [
     0.3,
-    0.34,
-    0.62
+    0.3,
+    0.72
    ]
   ],
   [
@@ -20,10 +20,10 @@
   ],
   [
    "ignition",
-   "Spark plugs",
+   "Dual ignition",
    [
     -0.3,
-    0.32,
+    -0.3,
     -0.85
    ]
   ]
@@ -562,37 +562,37 @@
  "turbofan": [
   [
    "fan",
-   "Fan",
+   "Fan (36 blades)",
    [
-    0.95,
-    0.53,
+    0.82,
+    0.79,
     0
    ]
   ],
   [
    "compressor",
-   "Compressor",
+   "Booster & 9-stage HPC",
    [
-    0.3,
-    0.384,
+    0.2,
+    0.36,
     0
    ]
   ],
   [
    "combustor",
-   "Combustor",
+   "Annular combustor",
    [
-    -0.22,
-    0.3375,
+    -0.19,
+    0.31,
     0.05
    ]
   ],
   [
    "turbine",
-   "Turbine",
+   "HP & 4-stage LP turbine",
    [
-    -0.65,
-    0.4225,
+    -0.5,
+    0.38,
     0
    ]
   ],
@@ -600,74 +600,65 @@
    "bearings",
    "Bearings",
    [
-    0.82,
+    0.6,
     -0.06,
-    0.12
+    0.1
    ]
   ],
   [
    "oil system",
-   "Oil system",
+   "Gearbox & oil system",
    [
-    0.72,
-    -0.8500000000000001,
+    0.64,
+    -1.1,
     0.1
    ]
   ]
  ],
  "apu": [
   [
-   "fan",
-   "Output shaft",
-   [
-    1.15,
-    0.22,
-    0
-   ]
-  ],
-  [
    "compressor",
-   "Compressor",
+   "Load & power compressors",
    [
-    0.3,
-    0.2904,
-    0
+    0.5,
+    0.62,
+    0.2
    ]
   ],
   [
    "combustor",
-   "Combustor",
+   "Reverse-flow combustor",
    [
-    -0.22,
-    0.24,
-    0.05
+    -0.18,
+    -0.46,
+    0.15
    ]
   ],
   [
    "turbine",
-   "Turbine",
+   "Two-stage turbine",
    [
-    -0.65,
-    0.312,
-    0
-   ]
-  ],
-  [
-   "bearings",
-   "Bearings",
-   [
-    0.82,
-    -0.06,
-    0.12
+    -0.1,
+    0.3,
+    0.1
    ]
   ],
   [
    "oil system",
-   "Oil system",
+   "Gearbox, generator & oil",
    [
-    0.72,
-    -0.64,
-    0.1
+    0.95,
+    -0.55,
+    0.2
+   ]
+  ],
+  [
+   "exhaust",
+   "Exhaust",
+   [
+    -0.75,
+    0.35,
+    0
    ]
   ]
  ],
@@ -753,6 +744,136 @@
     0.56,
     -0.68,
     -0.2
+   ]
+  ]
+ ],
+ "f404": [
+  [
+   "fan",
+   "3-stage fan",
+   [
+    0.99,
+    0.33499999999999996,
+    0
+   ]
+  ],
+  [
+   "compressor",
+   "7-stage compressor",
+   [
+    0.704,
+    0.315,
+    0
+   ]
+  ],
+  [
+   "combustor",
+   "Annular combustor",
+   [
+    0.45799999999999996,
+    -0.31,
+    0.1
+   ]
+  ],
+  [
+   "turbine",
+   "HP & LP turbines",
+   [
+    0.30799999999999994,
+    0.33,
+    0
+   ]
+  ],
+  [
+   "afterburner",
+   "Afterburner",
+   [
+    -0.31100000000000005,
+    0.33,
+    0
+   ]
+  ],
+  [
+   "nozzle",
+   "Variable nozzle",
+   [
+    -1.0,
+    -0.31,
+    0.1
+   ]
+  ],
+  [
+   "oil system",
+   "Oil system",
+   [
+    0.746,
+    -0.395,
+    0.2
+   ]
+  ]
+ ],
+ "al31": [
+  [
+   "fan",
+   "4-stage fan",
+   [
+    0.99,
+    0.305,
+    0
+   ]
+  ],
+  [
+   "compressor",
+   "9-stage compressor",
+   [
+    0.592,
+    0.285,
+    0
+   ]
+  ],
+  [
+   "combustor",
+   "Annular combustor",
+   [
+    0.304,
+    -0.35,
+    0.1
+   ]
+  ],
+  [
+   "turbine",
+   "HP & LP turbines",
+   [
+    0.15399999999999997,
+    0.37,
+    0
+   ]
+  ],
+  [
+   "afterburner",
+   "Afterburner",
+   [
+    -0.388,
+    0.37,
+    0
+   ]
+  ],
+  [
+   "nozzle",
+   "Thrust-vectoring nozzle",
+   [
+    -1.0,
+    -0.35,
+    0.1
+   ]
+  ],
+  [
+   "oil system",
+   "Oil system",
+   [
+    0.676,
+    -0.365,
+    0.2
    ]
   ]
  ]

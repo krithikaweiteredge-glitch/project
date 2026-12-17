@@ -9,24 +9,9 @@
 #   flicker  phase                        a flame
 #   spark    phase                        a spark plug firing with the crank
 from lib import *
+from engines import cfm56, fighter, apu
 
 LO, HI = pi, TAU          # cut-aways keep the lower half (the top is opened up to show the inside)
-
-
-def bearing(axis, at, ri, ro, w, sub, parent=None, n=14):
-    """a ball bearing: inner and outer race and the balls between them"""
-    rm, rb = (ri + ro) / 2, (ro - ri) * 0.32
-    obj(merge([tube(ri + (ro - ri) * 0.3, ri, w, axis), tube(ro, ro - (ro - ri) * 0.3, w, axis)]), 'steel', parent, sub)
-    if axis == 'x':
-        ball = lambda a, i: sphere(rb, 10, (at, rm * sin(a), -rm * cos(a)))
-        obj(merge([tf(tube(ri + (ro - ri) * 0.3, ri, w, axis), (at, 0, 0)), tf(tube(ro, ro - (ro - ri) * 0.3, w, axis), (at, 0, 0))]), 'steel', parent, sub)
-    elif axis == 'y':
-        ball = lambda a, i: sphere(rb, 10, (rm * cos(a), at, -rm * sin(a)))
-        obj(merge([tf(tube(ri + (ro - ri) * 0.3, ri, w, axis), (0, at, 0)), tf(tube(ro, ro - (ro - ri) * 0.3, w, axis), (0, at, 0))]), 'steel', parent, sub)
-    else:
-        ball = lambda a, i: sphere(rb, 10, (rm * cos(a), rm * sin(a), at))
-        obj(merge([tf(tube(ri + (ro - ri) * 0.3, ri, w, axis), (0, 0, at)), tf(tube(ro, ro - (ro - ri) * 0.3, w, axis), (0, 0, at))]), 'steel', parent, sub)
-    obj(ring_of(n, ball), 'chrome', parent, sub, smooth=None)
 
 
 def _bearing(axis, at, ri, ro, w, sub, parent=None, n=14):
@@ -47,120 +32,6 @@ def flange(axis, at, r, w=0.02, h=0.025, nb=0, m='cast', parent=None, a0=LO, a1=
         obj(bolts(nb, r + h * 0.55, axis, at + w / 2, 0.011, 0.01, a0, a1, full=full), 'steel', parent, sub)
 
 
-# ======================================================================================== turbofan / APU
-def turbofan(shaft=False):
-    R = 0.32 if shaft else 0.45
-    lp = grp(name='lp_spool', spin='x:6')
-    hp = grp(name='hp_spool', spin='x:11')
-
-    if not shaft:
-        # fan case and intake lip, lower half; abradable liner over the blade tips
-        obj(lathe([(1.12, R + 0.035), (1.09, R + 0.085), (1.0, R + 0.11), (0.8, R + 0.115), (0.62, R + 0.1), (0.52, R + 0.085),
-                   (0.52, R + 0.045), (0.62, R + 0.03), (0.78, R + 0.012), (1.02, R + 0.012), (1.1, R + 0.025)], 'x', 72, LO, HI, close=True), 'case_paint', bevel=0.004)
-        obj(lathe([(0.99, R + 0.006), (0.85, R + 0.006), (0.85, R + 0.013), (0.99, R + 0.013)], 'x', 72, LO, HI, close=True), 'paint_grey')
-        for x in (0.98, 0.7):
-            flange('x', x, R + 0.11, nb=24)
-        # spinner
-        obj(lathe([(1.25 - 0.3 * (k / 10), 0.145 * sin(k / 10 * pi / 2) ** 0.75) for k in range(11)] + [(0.86, 0.145), (0.86, 0)], 'x', 48), 'polish', lp, smooth=None)
-        obj(bolts(12, 0.11, 'x', 0.955, 0.009, 0.006), 'steel', lp)
-        # fan: wide-chord, twisted titanium blades on a dovetailed disc
-        obj(blade_row(24, 'x', 0.91, 0.135, R - 0.004, 0.16, 0.25, 22, 62, t0=0.09, t1=0.035, camber=0.05, ns=8, n=10), 'titan', lp, 'fan')
-        obj(lathe([(0.99, 0.06), (0.99, 0.14), (0.84, 0.14), (0.84, 0.06)], 'x', 48, close=True), 'titan', lp)
-        # booster (low-pressure compressor) on the fan shaft
-        obj(cyl(0.16, 0.24, 'x', 48, 0.18), 'titan', lp)
-        for k, x in enumerate((0.79, 0.73, 0.67)):
-            obj(blade_row(36, 'x', x, 0.16 + k * 0.006, 0.27 - k * 0.01, 0.04, 0.034, 32, 48, t0=0.08, camber=0.05, ns=3, n=6), 'titan', lp, 'compressor')
-            obj(blade_row(44, 'x', x - 0.03, 0.17 + k * 0.006, 0.28 - k * 0.01, 0.03, 0.03, -30, -30, t0=0.07, ns=2, n=6), 'steel', None, 'compressor')
-        # splitter and outlet guide vanes across the bypass duct
-        obj(lathe([(0.84, 0.29), (0.8, 0.305), (0.5, R * 0.82 + 0.03), (0.5, R * 0.82 + 0.008), (0.8, 0.285)], 'x', 64, LO, HI, close=True), 'alu', bevel=0.003)
-        obj(blade_row(36, 'x', 0.6, 0.3, R + 0.02, 0.09, 0.09, 10, 10, t0=0.06, camber=0.08, ns=3, n=6), 'alu')
-    else:
-        # an APU: output shaft and flange to the load gearbox at the front, a bell-mouth intake
-        obj(lathe([(1.02, R + 0.12), (0.98, R + 0.14), (0.9, R + 0.13), (0.7, R + 0.04), (0.55, R * 0.85), (0.55, R * 0.82), (0.7, R + 0.01), (0.9, R + 0.1), (0.98, R + 0.11)], 'x', 64, LO, HI, close=True), 'case_paint', bevel=0.004)
-        obj(cyl(0.05, 0.4, 'x', 32), 'steel', lp, 'fan')
-        obj(tf(lathe([(-0.02, 0.05), (-0.02, 0.16), (0.02, 0.16), (0.02, 0.05)], 'x', 48, close=True), (1.12, 0, 0)), 'steel', lp, 'fan')
-        obj(bolts(8, 0.12, 'x', 1.14, 0.012, 0.01), 'steel', lp)
-        obj(tf(lathe([(0.18, 0.0), (0.18, 0.06), (0.0, 0.2), (-0.03, 0.2), (-0.03, 0)], 'x', 48), (0.62, 0, 0)), 'titan', lp, 'compressor')
-        obj(ring_of(15, lambda a, i: place(rot_about(box(0.16, 0.08, 0.008), 'x', a), 'x', 0.66, 0.12, a)), 'titan', lp, 'compressor')
-
-    # ---- core casing (lower half) with its flanges
-    prof = [(0.55, R * 0.82), (0.02, R * 0.64), (-0.1, R * 0.9), (-0.34, R * 0.9), (-0.45, R * 0.76), (-0.95, R * 0.8)]
-    core = lambda x: next(r0 + (r1 - r0) * (x - x0) / (x1 - x0) for (x0, r0), (x1, r1) in zip(prof, prof[1:]) if x1 <= x <= x0)
-    obj(lathe([(x, r + 0.03) for x, r in prof] + [(x, r + 0.008) for x, r in reversed(prof)], 'x', 72, LO, HI, close=True), 'cast', bevel=0.003)
-    for x in (0.53, 0.02, -0.1, -0.34, -0.45, -0.93):
-        flange('x', x, core(x) + 0.03, nb=20)
-
-    # ---- high-pressure compressor: six stages of rotors (on the HP spool) and stators (on the case)
-    for s in range(6):
-        x = 0.48 - s * 0.085
-        rh, rt = R * (0.36 + 0.03 * s), core(x) - 0.004
-        obj(blade_row(26 + 4 * s, 'x', x, rh, rt, 0.058 - 0.004 * s, 0.048 - 0.004 * s, 35, 52, t0=0.07, camber=0.05, ns=3, n=6), 'titan', hp, 'compressor')
-        obj(lathe([(x - 0.018, 0.07), (x + 0.018, 0.07), (x + 0.01, rh * 0.62), (x + 0.024, rh), (x - 0.024, rh), (x - 0.01, rh * 0.62)], 'x', 48, close=True), 'titan', hp)
-        obj(blade_row(40 + 2 * s, 'x', x - 0.043, rh + 0.004, rt + 0.006, 0.034, 0.03, -28, -28, t0=0.06, ns=2, n=6), 'steel', None, 'compressor')
-    obj(tube(R * 0.38, R * 0.36, 0.5, 'x', 48), 'titan', hp) if False else None
-    obj(tf(tube(0.065, 0.05, 0.98, 'x', 32), (0.03, 0, 0)), 'steel', hp)
-
-    # ---- annular combustor: a hollow liner (cut open on top), fuel manifold and nozzles, the flame
-    rc = R * 0.62
-    liner = [(-0.22 + 0.15 * cos(t), rc + 0.075 * sin(t)) for t in [radians(25 + k * 15.5) for k in range(21)]]
-    liner += [(-0.22 + 0.125 * cos(t), rc + 0.055 * sin(t)) for t in [radians(335 - k * 15.5) for k in range(21)]]
-    obj(lathe(liner, 'x', 64, LO, HI, close=True), 'tbc', None, 'combustor')
-    for x in (-0.3, -0.24, -0.18):
-        obj(lathe([(x - 0.004, rc + 0.078), (x + 0.004, rc + 0.078), (x + 0.004, rc + 0.083), (x - 0.004, rc + 0.083)], 'x', 64, LO, HI, close=True), 'inconel', None, 'combustor')
-    obj(tf(torus(R * 0.93, 0.012, 'x', 64, 8, LO, HI), (-0.05, 0, 0)), 'brass', None, 'combustor')
-    obj(ring_of(10, lambda a, i: place(merge([rod((0, 0, 0), (-0.02, -(R * 0.93 - rc - 0.02), 0), 0.01, 8),
-                                             tf(cyl(0.016, 0.03, 'x', 12), (-0.03, -(R * 0.93 - rc - 0.02), 0))]), 'x', -0.05, 0, 0) and
-                    tf(rot_about(merge([rod((0, R * 0.93, 0), (-0.06, rc + 0.01, 0), 0.01, 8), tf(cyl(0.018, 0.03, 'x', 12), (-0.07, rc, 0))]), 'x', a - pi), (-0.05, 0, 0)),
-                    LO + pi / 20, HI + pi / 20), 'steel', None, 'combustor')
-    for i in range(20):
-        a = i * TAU / 20
-        obj(place(sphere(0.02, 12, scale=(3.2, 1, 1)), 'x', -0.25, rc, a), 'flame', name='flame', flicker=round(i * 1.7, 2), solo=1)
-
-    # ---- turbines: HP (one stage, on the HP spool) and LP (four stages, on the fan shaft), with their vanes
-    obj(blade_row(36, 'x', -0.36, R * 0.5, core(-0.36) - 0.01, 0.05, 0.05, -48, -48, t0=0.13, camber=0.09, ns=2, n=6), 'inconel', None, 'turbine')
-    obj(blade_row(56, 'x', -0.415, R * 0.52, core(-0.415) - 0.012, 0.042, 0.038, 40, 52, t0=0.15, camber=0.1, ns=3, n=6), 'hot', hp, 'turbine')
-    obj(lathe([(-0.435, 0.07), (-0.395, 0.07), (-0.405, R * 0.35), (-0.395, R * 0.52), (-0.435, R * 0.52), (-0.425, R * 0.35)], 'x', 48, close=True), 'hot', hp)
-    for s in range(4):
-        x = -0.53 - s * 0.1
-        rt = core(x) - 0.008
-        obj(blade_row(70, 'x', x, R * 0.5, rt, 0.04, 0.036, 38, 55, t0=0.12, camber=0.09, ns=3, n=6), 'inconel', lp, 'turbine')
-        obj(blade_row(60, 'x', x + 0.047, R * 0.52, rt + 0.006, 0.034, 0.034, -40, -40, t0=0.1, camber=0.08, ns=2, n=6), 'inconel', None, 'turbine')
-        obj(lathe([(x - 0.02, 0.05), (x + 0.02, 0.05), (x + 0.01, R * 0.36), (x + 0.02, R * 0.5), (x - 0.02, R * 0.5), (x - 0.01, R * 0.36)], 'x', 48, close=True), 'inconel', lp)
-    obj(tf(cyl(0.034, 2.1, 'x', 24), (0, 0, 0)), 'steel', lp)
-
-    # ---- bearings in their sumps, on struts to the case
-    for x, ri, ro in ((0.82, 0.034, 0.075), (-0.88, 0.034, 0.075)):
-        bearing('x', x, ri, ro, 0.035, 'bearings')
-        obj(tf(tube(ro + 0.03, ro, 0.07, 'x', 40), (x, 0, 0)), 'cast')
-    obj(ring_of(3, lambda a, i: place(rod((0, 0, 0), (0, -0.25, 0), 0.014, 10), 'x', 0.82, 0.0, 0) and rot_about(tf(rod((0, 0.1, 0), (0, 0.28, 0), 0.014, 10), (0.82, 0, 0)), 'x', a), pi + pi / 6, TAU + pi / 6), 'cast')
-
-    # ---- exhaust: centre plug and the core nozzle
-    obj(lathe([(-0.95, R * 0.52), (-1.08, R * 0.45), (-1.2, R * 0.25), (-1.28, 0)], 'x', 48), 'inconel', smooth=None)
-    obj(lathe([(-0.95, R * 0.83), (-1.24, R * 0.72), (-1.24, R * 0.7), (-0.95, R * 0.81)], 'x', 64, LO, HI, close=True), 'inconel')
-
-    # ---- oil system and the accessory gearbox under the case
-    y0 = -(R + (0.12 if not shaft else 0.04))
-    obj(box(0.3, 0.15, 0.2, (0.72, y0 - 0.1, 0.02)), 'case_paint', None, 'oil system', bevel=0.03, bseg=3)
-    obj(tf(cyl(0.032, 0.01, 'z', 24), (0.66, y0 - 0.09, 0.125)), 'glass', None, 'oil system')
-    obj(tf(cyl(0.035, 0.03, 'y', 16), (0.78, y0 - 0.01, 0.02)), 'anod_black', None, 'oil system')
-    obj(tf(cyl(0.045, 0.14, 'y', 24), (0.52, y0 - 0.13, 0.12)), 'anod_red', None, 'oil system', bevel=0.006)
-    pipe([[(0.7, y0 - 0.03, -0.05), (0.76, y0 + 0.08, -0.06), (0.82, -0.2, -0.04), (0.82, -0.08, -0.02)],
-          [(0.6, y0 - 0.12, -0.06), (0.2, y0 - 0.06, -0.14), (-0.4, y0 * 0.95, -0.12), (-0.88, -0.22, -0.06), (-0.88, -0.08, -0.02)]],
-         0.011, 'steel', None, 'oil system')
-    obj(box(0.55, 0.12, 0.22, (0.2, y0 - 0.2, -0.02)), 'cast', bevel=0.02)
-    obj(merge([tf(cyl(0.07, 0.2, 'x', 32), (0.02, y0 - 0.33, 0.06)), tf(cyl(0.055, 0.16, 'x', 32), (0.36, y0 - 0.32, -0.08))]), 'case_paint', bevel=0.01)
-    obj(rod((0.45, -0.06, 0), (0.45, y0 - 0.15, 0), 0.016, 12), 'steel')
-    # dressings: harness and pipes along the case
-    pipe([[(0.5, -0.1, R * 0.85 + 0.05), (0.0, -0.1, R * 0.7 + 0.05), (-0.25, -0.08, R * 0.92 + 0.05), (-0.9, -0.1, R * 0.83 + 0.05)],
-          [(0.5, -0.18, R * 0.8 + 0.05), (0.0, -0.17, R * 0.62 + 0.05), (-0.25, -0.18, R * 0.86 + 0.05), (-0.9, -0.17, R * 0.8 + 0.05)]], 0.012, 'brass')
-    pipe([(0.5, -0.24, -(R * 0.78 + 0.05)), (0.0, -0.22, -(R * 0.6 + 0.05)), (-0.25, -0.24, -(R * 0.84 + 0.05)), (-0.9, -0.22, -(R * 0.78 + 0.05))], 0.016, 'olive')
-
-    return [['fan', 'Output shaft' if shaft else 'Fan', [1.15, 0.22, 0] if shaft else [0.95, R + 0.08, 0]],
-            ['compressor', 'Compressor', [0.3, R * 0.72 + 0.06, 0]], ['combustor', 'Combustor', [-0.22, R * 0.75, 0.05]],
-            ['turbine', 'Turbine', [-0.65, R * 0.85 + 0.04, 0]], ['bearings', 'Bearings', [0.82, -0.06, 0.12]],
-            ['oil system', 'Oil system', [0.72, y0 - 0.28, 0.1]]]
-
-
 # ======================================================================================== flat-four piston engine
 def piston_engine():
     crank = grp(name='crankshaft', spin='x:6')
@@ -174,11 +45,11 @@ def piston_engine():
     for i, (x, side) in enumerate(CYL):
         ph = i * pi / 2
         d = Vector((0, -side * sin(ph), side * cos(ph)))
-        web = lambda dx: rot_about(tf(box(0.03, 0.2, 0.13, (dx, 0.03, 0)), (0, 0, 0)), 'x', math.atan2(d.z, d.y) - pi / 2 + pi / 2)
-        b = merge([box(0.03, 0.13, 0.2, (x + dx, 0, 0)) for dx in (-0.06, 0.06)])
-        bmesh.ops.transform(b, matrix=Matrix.Translation((0, d.y * 0.04, d.z * 0.04)) @ Matrix.Translation((x, 0, 0)) @ Matrix.Rotation(math.atan2(d.y, d.z) * -1, 4, 'X') @ Matrix.Translation((-x, 0, 0)), verts=b.verts)
+        # Rotax 914: bore 79.5 mm, stroke 61 mm -> throw = 0.38 x bore
+        b = merge([box(0.03, 0.13, 0.27, (x + dx, 0, 0)) for dx in (-0.06, 0.06)])
+        bmesh.ops.transform(b, matrix=Matrix.Translation((0, d.y * 0.065, d.z * 0.065)) @ Matrix.Translation((x, 0, 0)) @ Matrix.Rotation(math.atan2(d.y, d.z) * -1, 4, 'X') @ Matrix.Translation((-x, 0, 0)), verts=b.verts)
         obj(b, 'steel', crank, 'crankshaft', bevel=0.01)
-        obj(tf(cyl(0.032, 0.12, 'x', 20), (x, d.y * 0.08, d.z * 0.08)), 'polish', crank, 'crankshaft')
+        obj(tf(cyl(0.032, 0.12, 'x', 20), (x, d.y * 0.128, d.z * 0.128)), 'polish', crank, 'crankshaft')
     # cylinders: finned barrels (cut open), heads, pistons sliding in them
     for i, (x, side) in enumerate(CYL):
         z0, z1 = 0.22, 0.62
@@ -192,7 +63,7 @@ def piston_engine():
         obj(box(0.3, 0.07, 0.12, (x, 0.2, side * 0.69)), 'alu', bevel=0.02, bseg=3)
         obj(merge([tf(cyl(0.02, 0.05, 'y', 12), (x + dx, 0.18, side * 0.77)) for dx in (-0.1, 0.1)]), 'rubber')
         obj(merge([rod((x + dx, 0.13, side * 0.2), (x + dx, 0.16, side * 0.6), 0.016, 10) for dx in (-0.08, 0.08)]), 'alu')
-        g = grp((x, 0, side * 0.42), name=f'piston{i}', osc=f'z:{side * 0.08}:6:{round(i * pi / 2, 4)}')
+        g = grp((x, 0, side * 0.42), name=f'piston{i}', osc=f'z:{side * 0.128}:6:{round(i * pi / 2, 4)}')
         pis = lathe([(-0.06, 0), (-0.06, 0.15), (0.03, 0.155), (0.03, 0.15), (0.036, 0.15), (0.036, 0.155), (0.045, 0.155), (0.045, 0.15), (0.05, 0.15), (0.05, 0.155), (0.065, 0.155), (0.07, 0.12), (0.07, 0)], 'z', 40)
         if side < 0:
             rot_about(pis, 'y', pi)
@@ -200,16 +71,24 @@ def piston_engine():
         obj(merge([tf(torus(0.152, 0.004, 'z', 40, 6), (0, 0, side * zz)) for zz in (0.033, 0.047)]), 'dark', g)
         obj(merge([box(0.035, 0.05, 0.26, (0, 0, -side * 0.15)), tf(tube(0.05, 0.03, 0.035, 'x', 20), (0, 0, -side * 0.29))]), 'steel', g, bevel=0.008)
         obj(cyl(0.025, 0.24, 'x', 16), 'steel', g)
-        # dual ignition: two plugs per cylinder, their leads to the ignition modules
-        for dx in (-0.08, 0.08):
-            obj(merge([tf(cyl(0.026, 0.03, 'z', 6), (x + dx, 0.08, side * 0.785)), tf(cyl(0.018, 0.07, 'z', 16), (x + dx, 0.08, side * 0.83))]), 'steel', None, 'ignition')
-            obj(tf(cyl(0.022, 0.06, 'z', 16), (x + dx, 0.08, side * 0.885)), 'ceramic', None, 'ignition')
-            pipe([(x + dx, 0.08, side * 0.92), (x + dx, 0.2, side * 0.95), (x + dx * 0.5, 0.36, side * 0.6), (0.55, 0.32, side * 0.16)], 0.011, 'wire_red', None, 'ignition')
+        # dual ignition: one plug at the top and one at the bottom of each head, leads to the modules at the back
+        for dy in (0.1, -0.1):
+            obj(merge([tf(cyl(0.026, 0.03, 'z', 6), (x, dy, side * 0.785)), tf(cyl(0.018, 0.07, 'z', 16), (x, dy, side * 0.83))]), 'steel', None, 'ignition')
+            obj(tf(cyl(0.022, 0.06, 'z', 16), (x, dy, side * 0.885)), 'ceramic', None, 'ignition')
+            pipe([(x, dy, side * 0.92), (x - 0.05, dy * 1.6, side * 0.95), (x * 0.5 - 0.3, dy * 2.6, side * 0.6), (-0.62, 0.3 if dy > 0 else -0.05, side * 0.16)], 0.011, 'wire_black' if dy < 0 else 'wire_red', None, 'ignition')
         obj(place(sphere(0.04, 12), 'z', side * 0.6, 0, 0) and tf(sphere(0.04, 12), (x, 0, side * 0.6)), 'spark', name='spark', spark=round(i * pi / 2, 4), solo=1)
-    obj(merge([box(0.12, 0.08, 0.1, (0.6, 0.3, s * 0.13)) for s in (-1, 1)]), 'anod_black', None, 'ignition', bevel=0.012)
-    # intake plenum and runners on top, exhaust to the turbo at the back, coolant hoses
-    obj(box(0.5, 0.1, 0.24, (0, 0.4, 0)), 'alu', bevel=0.03, bseg=3)
-    pipe([[(x * 0.6, 0.37, s * 0.1), (x, 0.33, s * 0.38), (x, 0.2, s * 0.62)] for x, s in CYL], 0.028, 'alu')
+    obj(merge([box(0.12, 0.16, 0.1, (-0.62, 0.12, s * 0.16)) for s in (-1, 1)]), 'anod_black', None, 'ignition', bevel=0.012)
+    # induction: the turbo feeds a pressurised airbox on top; two carburettors, each feeding the two cylinders on its side
+    obj(box(0.36, 0.1, 0.5, (0, 0.52, 0)), 'alu', bevel=0.03, bseg=3)
+    for s in (-1, 1):
+        obj(merge([tf(cyl(0.065, 0.16, 'y', 28), (0, 0.38, s * 0.36)), tf(cyl(0.05, 0.08, 'y', 24), (0, 0.26, s * 0.36))]), 'alu', bevel=0.008)
+        obj(tf(cyl(0.05, 0.1, 'y', 24), (0, 0.46, s * 0.3)) if False else rod((0, 0.47, s * 0.22), (0, 0.44, s * 0.34), 0.05, 20), 'rubber')
+        pipe([[(0, 0.3, s * 0.36), (x * 0.5, 0.3, s * 0.5), (x, 0.22, s * 0.64)] for x in (-0.3, 0.3)], 0.028, 'alu')
+    pipe([(-0.88, -0.02, 0), (-0.9, 0.3, 0.05), (-0.5, 0.55, 0.05), (-0.18, 0.52, 0)], 0.04, 'alu', res=12)
+    obj(box(0.08, 0.1, 0.08, (-0.72, 0.08, -0.16)), 'anod_black', bevel=0.01)
+    # dry-sump oil tank (stands apart on the firewall, joined by its two hoses)
+    obj(merge([tf(cyl(0.09, 0.34, 'y', 32), (-1.0, -0.02, 0.38)), tf(cyl(0.04, 0.03, 'y', 16), (-1.0, 0.16, 0.38))]), 'alu', bevel=0.01)
+    pipe([[(-0.92, -0.12, 0.38), (-0.7, -0.2, 0.25), (-0.5, -0.2, 0.12)], [(-0.95, 0.08, 0.32), (-0.7, 0.0, 0.2), (-0.5, -0.02, 0.12)]], 0.016, 'black')
     pipe([[(x, -0.15, s * 0.68), (x, -0.3, s * 0.5), (-0.45, -0.32, s * 0.2), (-0.68, -0.12, 0)] for x, s in CYL], 0.024, 'hot')
     obj(merge([tf(torus(0.09, 0.05, 'x', 32, 10), (-0.72, -0.1, 0)), tf(cyl(0.05, 0.1, 'x', 24), (-0.8, -0.1, 0))]), 'hot', bevel=0)
     obj(merge([tf(torus(0.085, 0.045, 'x', 32, 10), (-0.88, -0.1, 0)), tf(cyl(0.06, 0.08, 'x', 24), (-0.96, -0.1, 0))]), 'alu')
@@ -219,7 +98,7 @@ def piston_engine():
     prop = grp(name='prop_flange', spin='x:2.5')
     obj(merge([tf(tube(0.14, 0.04, 0.03, 'x', 48), (0.83, 0, 0)), tf(cyl(0.05, 0.08, 'x', 24), (0.88, 0, 0))]), 'steel', prop)
     obj(bolts(6, 0.1, 'x', 0.845, 0.012, 0.012), 'steel', prop)
-    return [['cylinders', 'Cylinders', [0.3, 0.34, 0.62]], ['crankshaft', 'Crankshaft', [0.75, 0.05, 0.08]], ['ignition', 'Spark plugs', [-0.3, 0.32, -0.85]]]
+    return [['cylinders', 'Cylinders', [0.3, 0.3, 0.72]], ['crankshaft', 'Crankshaft', [0.75, 0.05, 0.08]], ['ignition', 'Dual ignition', [-0.3, -0.3, -0.85]]]
 
 
 # ======================================================================================== brushless outrunner motor
@@ -776,7 +655,7 @@ def esc():
 
 
 MODELS = {
-    'turbofan': turbofan, 'apu': lambda: turbofan(True), 'piston': piston_engine, 'motor': motor,
+    'turbofan': cfm56, 'f404': fighter, 'al31': lambda: fighter('al31'), 'apu': apu, 'piston': piston_engine, 'motor': motor,
     'prop': lambda: rotor(2, True), 'rotor4': lambda: rotor(4), 'rotor2': lambda: rotor(2), 'gearbox': gearbox, 'battery': battery,
     'gear': landing_gear, 'gear_twin': lambda: landing_gear(True), 'skid': skid_gear, 'actuator': actuator, 'avionics': avionics,
     'hydraulic': pump, 'fuel': lambda: pump(False), 'generator': generator, 'ecs': ecs, 'structure': structure, 'shaft': shaft,

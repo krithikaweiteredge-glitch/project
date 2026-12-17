@@ -6,8 +6,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import lib
 import importlib
+import engines
 import models
-importlib.reload(lib); importlib.reload(models)
+importlib.reload(lib); importlib.reload(engines); importlib.reload(models)
 
 ROOT = os.path.dirname(HERE)
 OUT = os.path.join(ROOT, 'public', 'models', 'components')

@@ -582,7 +582,13 @@ Esc.labels = () => [['switches', 'Power switches (MOSFETs)', [-0.2, 0.2, -0.2]],
 /** which code-built model shows a part: the stand-in while the Blender model loads */
 function codeFor(look, id) {
   const is = (p) => id === p || id.startsWith(p + '_');
-  if (is('engine')) return look === 'male_uav' ? { C: PistonEngine, f: 'piston' } : look === 'helicopter' ? { C: Turboshaft, f: 'turboshaft' } : { C: Turbofan, f: 'turbofan' };
+  if (is('engine')) {
+    if (look === 'male_uav') return { C: PistonEngine, f: 'piston' };                  // Rotax 914
+    if (look === 'helicopter') return { C: Turboshaft, f: 'turboshaft' };              // Shakti
+    if (look === 'fighter_single_engine') return { C: Turbofan, f: 'f404' };           // GE F404 (Tejas)
+    if (look === 'fighter_twin_engine') return { C: Turbofan, f: 'al31' };             // AL-31FP (Su-30MKI)
+    return { C: Turbofan, f: 'turbofan' };                                             // CFM56-5B (A320)
+  }
   if (is('apu')) return { C: Turbofan, p: { shaft: true }, f: 'apu' };
   if (is('motor')) return { C: Motor, f: 'motor' };
   if (is('esc') || is('inverter')) return { C: Esc, f: 'esc' };
@@ -613,5 +619,5 @@ export function internalLabels(entry) {
   return partLabels(entry.p.file);
 }
 /** every model file, to start loading them before a part is opened */
-export const PART_FILES = ['turbofan', 'apu', 'piston', 'turboshaft', 'motor', 'esc', 'prop', 'rotor4', 'rotor2', 'battery', 'avionics', 'skid',
+export const PART_FILES = ['turbofan', 'f404', 'al31', 'apu', 'piston', 'turboshaft', 'motor', 'esc', 'prop', 'rotor4', 'rotor2', 'battery', 'avionics', 'skid',
   'gear', 'gear_twin', 'actuator', 'gearbox', 'shaft', 'hydraulic', 'fuel', 'generator', 'ecs', 'wing', 'structure'];
