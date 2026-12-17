@@ -5,6 +5,7 @@
 #   sub      a monitored sub-part, tinted by its health ("a|b" = the first of these the part reports)
 #   spin     "axis:rad/s"                 a rotating group
 #   osc      "axis:amp:rad/s:phase"       a group sliding back and forth about where it is
+#   swing    "axis:amp:rad/s:phase"       a group rocking about its own origin (hinged arms)
 #   wobble   "amp:rad/s"                  a swashplate tilting round
 from lib import *
 from engines import cfm56, fighter, apu
@@ -259,11 +260,22 @@ def battery():
 def landing_gear(twin=False):
     obj(lathe([(0.2, 0.0), (0.2, 0.118), (0.26, 0.118), (0.27, 0.1), (1.08, 0.1), (1.1, 0.0)], 'y', 40, close=False), 'paint_grey', smooth=45)
     obj(merge([tf(cyl(0.07, 0.56, 'z', 32), (0, 1.08, 0)), tf(box(0.14, 0.14, 0.2), (0, 1.02, 0))]), 'steel', bevel=0.01)
-    obj(merge([box(0.05, 0.12, 0.05, (0.12, 0.36, 0), (0, 0, 0.35)), tf(cyl(0.015, 0.08, 'z', 12), (0.1, 0.26, 0))]), 'paint_grey', bevel=0.006)
-    oleo = grp((0, 0.14, 0), name='oleo', osc='y:0.09:1.6:0')
+    oleo = grp((0, 0.14, 0), name='oleo', osc='y:0.05:1.6:0')
     obj(tf(cyl(0.065, 0.8, 'y', 32), (0, -0.05, 0)), 'chrome', oleo, 'shock strut')
     obj(merge([box(0.16, 0.14, 0.2 if not twin else 0.16, (0, -0.48, 0)), tf(cyl(0.05, 0.62 if twin else 0.2, 'z', 24), (0, -0.5, 0))]), 'paint_grey', oleo, bevel=0.015)
-    obj(merge([box(0.05, 0.14, 0.05, (0.12, -0.26, 0), (0, 0, -0.45)), tf(cyl(0.015, 0.08, 'z', 12), (0.13, -0.18, 0))]), 'paint_grey', oleo, bevel=0.006)
+    # torque link (scissor): upper arm hinged on the strut, lower arm on the axle housing; as the oleo
+    # strokes 0.05 the lug gap runs 0.55..0.65 and each arm swings 0.13 rad, so the apex stays pinned
+    L, th = 0.36, 0.578
+    ax, ay = L * sin(th), L * cos(th)
+    obj(box(0.08, 0.06, 0.12, (0.13, 0.3, 0)), 'paint_grey', bevel=0.008)
+    obj(box(0.08, 0.06, 0.12, (0.12, -0.44, 0)), 'paint_grey', oleo, bevel=0.008)
+    up = grp((0.15, 0.3, 0), name='torque_link_upper', swing='z:0.1316:1.6:0')
+    obj(merge([rod((0, 0, s * 0.045), (ax, -ay, s * 0.018), 0.018, 12) for s in (-1, 1)] +
+              [tf(cyl(0.028, 0.12, 'z', 16), (0, 0, 0)), tf(cyl(0.026, 0.06, 'z', 16), (ax, -ay, 0))]), 'paint_grey', up, bevel=0.003)
+    lo = grp((0.15, -0.44, 0), oleo, name='torque_link_lower', swing='z:-0.1316:1.6:0')
+    obj(merge([rod((0, 0, s * 0.045), (ax, ay, s * 0.04), 0.018, 12) for s in (-1, 1)] +
+              [tf(cyl(0.028, 0.12, 'z', 16), (0, 0, 0))]), 'paint_grey', lo, bevel=0.003)
+    obj(tf(cyl(0.012, 0.13, 'z', 10), (ax, ay, 0)), 'steel', lo)
     wheel = grp((0, -0.5, 0), oleo, name='wheel', spin='z:-2')
     tire = [(-0.1, 0.22), (-0.122, 0.27), (-0.118, 0.37), (-0.095, 0.425), (-0.065, 0.443), (-0.05, 0.443), (-0.046, 0.435), (-0.034, 0.435), (-0.03, 0.445),
             (-0.012, 0.445), (-0.008, 0.437), (0.008, 0.437), (0.012, 0.445), (0.03, 0.445), (0.034, 0.435), (0.046, 0.435), (0.05, 0.443), (0.065, 0.443),
@@ -304,26 +316,29 @@ def skid_gear():
             obj(merge([tf(cyl(0.01, 0.16, 'z', 8), (x + dx, -0.55, z)) for dx in (-0.05, 0.05)]), 'steel')
         for z in (-0.17, 0.17):
             obj(box(0.16, 0.08, 0.12, (x, 0.32, z)), 'cast', None, 'fittings', bevel=0.02, bseg=3)
-            obj(tf(torus(0.062, 0.012, 'z', 24, 6, 0, pi), (x, 0.3, z)) and tf(lathe([(-0.06, 0.055), (0.06, 0.055), (0.06, 0.07), (-0.06, 0.07)], 'z', 24, 0, pi, close=True), (x, 0.3, z)), 'steel', None, 'fittings')
+            obj(tf(lathe([(-0.06, 0.055), (0.06, 0.055), (0.06, 0.07), (-0.06, 0.07)], 'z', 24, 0, pi, close=True), (x, 0.3, z)), 'steel', None, 'fittings')
             obj(merge([tf(cyl(0.012, 0.03, 'y', 6), (x + dx, 0.37, z)) for dx in (-0.05, 0.05)]), 'steel', None, 'fittings')
     for z in (-0.5, 0.5):
         for x in (-0.75, -0.1, 0.55):
             obj(box(0.3, 0.02, 0.07, (x, -0.605, z)), 'steel', None, 'skid shoes', bevel=0.006)
             obj(merge([tf(cyl(0.01, 0.006, 'y', 8), (x + dx, -0.618, z)) for dx in (-0.1, 0, 0.1)]), 'dark', None, 'skid shoes')
-        obj(merge([box(0.08, 0.12, 0.04, (0.05, -0.47, z * 1.1))]), 'cast', bevel=0.01)
-    obj(merge([box(0.3, 0.015, 0.12, (0.0, -0.36, s * 0.62)) for s in (-1, 1)]), 'paint_grey', bevel=0.004)
+        obj(merge([box(0.1, 0.08, 0.06, (0.05, -0.48, z))]), 'cast', bevel=0.01)
+    for sz in (-1, 1):
+        obj(box(0.3, 0.015, 0.13, (0.45, -0.36, sz * 0.6)), 'paint_grey', bevel=0.004)
+        obj(merge([rod((0.45 + dx, -0.37, sz * 0.47), (0.45 + dx, -0.37, sz * 0.6), 0.012, 8) for dx in (-0.1, 0.1)]), 'paint_grey')
+        obj(merge([tf(torus(0.056, 0.01, 'x', 20, 6), (0.45 + dx, -0.36, sz * 0.48)) for dx in (-0.1, 0.1)]), 'steel')
     return [['cross tubes', 'Cross tubes', [0.45, 0.42, 0.3]], ['skid shoes', 'Skid shoes', [-0.1, -0.7, 0.5]], ['fittings', 'Attachment fittings', [-0.55, 0.45, -0.17]]]
 
 
 # ======================================================================================== hydraulic actuator
 def actuator():
-    a0, a1 = 0.9 * pi, 2.1 * pi
+    a0, a1 = 1.4 * pi, 2.6 * pi          # window on the +z side; the top stays solid under the manifold
     obj(lathe([(-0.72, 0.205), (-0.72, 0.225), (0.72, 0.225), (0.72, 0.205)], 'x', 64, a0, a1, close=True), 'alu', bevel=0.003)
     obj(merge([tf(lathe([(-0.06, 0.0), (-0.06, 0.24), (0.06, 0.24), (0.06, 0.0)], 'x', 48), (-0.76, 0, 0)), tf(box(0.16, 0.1, 0.22), (-0.88, 0, 0))]), 'alu', bevel=0.012)
     obj(tf(lathe([(-0.06, 0.065), (-0.06, 0.24), (0.04, 0.24), (0.07, 0.16), (0.1, 0.1), (0.1, 0.065)], 'x', 48, close=True), (0.76, 0, 0)), 'alu', bevel=0.006)
     obj(tf(torus(0.09, 0.04, 'z', 32, 12), (-0.98, 0, 0)), 'steel')
     obj(merge([tf(cyl(0.035, 0.08, 'y', 20), (x, 0.24, 0)) for x in (-0.6, 0.6)]), 'steel')
-    pipe([[(-0.6, 0.27, 0), (-0.6, 0.33, 0), (-0.42, 0.36, 0)], [(0.6, 0.27, 0), (0.6, 0.33, 0), (0.22, 0.36, 0)]], 0.022, 'steel')
+    pipe([[(-0.6, 0.27, 0), (-0.6, 0.31, 0), (-0.42, 0.31, 0)], [(0.6, 0.27, 0), (0.6, 0.31, 0), (0.22, 0.31, 0)]], 0.022, 'steel')
     rodg = grp(name='piston_rod', osc='x:0.25:1.4:0')
     obj(lathe([(-0.08, 0.06), (-0.08, 0.2), (-0.055, 0.2), (-0.055, 0.19), (-0.035, 0.19), (-0.035, 0.2), (0.035, 0.2), (0.035, 0.19), (0.055, 0.19), (0.055, 0.2), (0.08, 0.2), (0.08, 0.06)], 'x', 48, close=True), 'steel', rodg, 'piston|tracking')
     obj(merge([tf(torus(0.19, 0.011, 'x', 48, 8), (x, 0, 0)) for x in (-0.045, 0.045)]), 'rubber', rodg, 'seals')
@@ -332,13 +347,13 @@ def actuator():
     obj(merge([tf(torus(0.085, 0.035, 'z', 32, 12), (1.66, 0, 0)), tf(sphere(0.05, 16), (1.66, 0, 0)), tf(cyl(0.045, 0.1, 'x', 24), (1.56, 0, 0))]), 'steel', rodg)
     obj(merge([tf(torus(0.07, 0.01, 'x', 32, 6), (0.83, 0, 0))]), 'rubber', None, 'seals')
     # servo valve on its manifold, with the torque motor, connector and LVDT
-    obj(box(0.66, 0.12, 0.34, (-0.1, 0.3, 0)), 'alu', None, 'servo valve|effort', bevel=0.012)
-    obj(box(0.36, 0.14, 0.26, (-0.1, 0.43, 0)), 'cast', None, 'servo valve|effort', bevel=0.015)
-    obj(tf(cyl(0.09, 0.12, 'y', 32), (-0.1, 0.56, 0)), 'anod_black', None, 'servo valve|effort', bevel=0.008)
-    obj(merge([tf(cyl(0.05, 0.08, 'x', 24), (0.12, 0.44, 0.0)), tf(lathe([(0.0, 0.045), (0.03, 0.05), (0.03, 0.042), (0.06, 0.042)], 'x', 24), (0.16, 0.44, 0))]), 'olive', None, 'servo valve|effort')
-    obj(merge([tf(hex_ := cyl(0.025, 0.02, 'y', 6), (x, 0.37, z)) for x in (-0.38, 0.18) for z in (-0.13, 0.13)]), 'steel')
+    obj(box(0.66, 0.12, 0.34, (-0.1, 0.275, 0)), 'alu', None, 'servo valve|effort', bevel=0.012)
+    obj(box(0.36, 0.14, 0.26, (-0.1, 0.405, 0)), 'cast', None, 'servo valve|effort', bevel=0.015)
+    obj(tf(cyl(0.09, 0.12, 'y', 32), (-0.1, 0.53, 0)), 'anod_black', None, 'servo valve|effort', bevel=0.008)
+    obj(merge([tf(cyl(0.05, 0.08, 'x', 24), (0.12, 0.415, 0.0)), tf(lathe([(0.0, 0.045), (0.03, 0.05), (0.03, 0.042), (0.06, 0.042)], 'x', 24), (0.16, 0.415, 0))]), 'olive', None, 'servo valve|effort')
+    obj(merge([tf(cyl(0.025, 0.02, 'y', 6), (x, 0.345, z)) for x in (-0.38, 0.18) for z in (-0.13, 0.13)]), 'steel')
     obj(merge([tf(cyl(0.04, 0.9, 'x', 24), (-0.1, -0.27, 0)), box(0.06, 0.08, 0.06, (-0.5, -0.24, 0)), box(0.06, 0.08, 0.06, (0.3, -0.24, 0))]), 'steel', bevel=0.004)
-    return [['piston', 'Piston & rod', [0.4, 0.16, 0.22]], ['seals', 'Seals', [0, -0.26, 0.22]], ['servo valve', 'Servo valve', [-0.1, 0.68, 0]]]
+    return [['piston', 'Piston & rod', [0.4, 0.16, 0.22]], ['seals', 'Seals', [0, -0.26, 0.22]], ['servo valve', 'Servo valve', [-0.1, 0.65, 0]]]
 
 
 # ======================================================================================== avionics LRU
@@ -382,6 +397,11 @@ def pump(hydraulic=True):
     obj(merge([tf(lathe([(-0.04, 0.0), (-0.04, 0.33), (0.04, 0.33), (0.04, 0.0)], 'x', 48), (-0.38, 0, 0)), tf(box(0.1, 0.2, 0.2), (-0.42, 0.25, 0))]), 'cast', root, 'pump', bevel=0.01)
     obj(tf(lathe([(-0.03, 0.06), (-0.03, 0.42), (0.03, 0.42), (0.03, 0.06)], 'x', 48, close=True), (0.33, 0, 0)), 'cast', root, bevel=0.008)
     obj(bolts(8, 0.37, 'x', 0.36, 0.016, 0.014), 'steel', root)
+    # base plate, pump saddles, a post carrying the valve / filter block
+    obj(box(2.6, 0.04, 0.84, (-0.05, -0.4, 0)), 'alu_dark', root, bevel=0.01)
+    obj(merge([tf(cyl(0.012, 0.02, 'y', 6), (x, -0.375, z)) for x in (-1.25, -0.4, 0.4, 1.15) for z in (-0.36, 0.36)]), 'steel', root)
+    obj(merge([box(0.1, 0.12, 0.44, (x, -0.32, 0)) for x in (-0.25, 0.2)]), 'cast', root, bevel=0.01)
+    obj(box(0.06, 1.27, 0.2, (1.1, 0.245, 0)), 'cast', root, bevel=0.008)
     obj(tf(lathe([(-0.1, 0.2), (0.08, 0.2), (0.08, 0.0), (-0.1, 0.0)], 'x', 48), (-0.25, 0, 0), (0, 0, 0.2)), 'steel', root, 'pump')
     rot = grp(parent=root, name='cylinder_block', spin='x:8')
     blk = obj(tf(cyl(0.22, 0.3, 'x', 48), (0.0, 0, 0)), 'brass', rot, 'pump', bevel=0.006)
@@ -401,22 +421,27 @@ def pump(hydraulic=True):
     obj(tf(cyl(0.07, 0.22, 'y', 32), (1.0, 0.75, 0.0)), 'anod_red' if hydraulic else 'alu', root, sv, bevel=0.008)
     obj(tf(cyl(0.018, 0.03, 'y', 12), (1.0, 1.16, 0.08)), 'anod_red', root, sv)
     if hydraulic:
-        obj(merge([sphere(0.3, 32, (-0.7, 0.62, 0)), tf(cyl(0.05, 0.08, 'y', 6), (-0.7, 0.95, 0)), tf(cyl(0.025, 0.08, 'y', 16), (-0.7, 1.02, 0))]), 'steel', root, 'accumulator|tank')
-        obj(merge([tf(lathe([(-0.02, 0.04), (-0.02, 0.32), (0.02, 0.32), (0.02, 0.04)], 'z', 48, LO, HI, close=True), (-0.7, 0.62, 0)) for _ in (0,)]), 'anod_black', root)
-        obj(tf(cyl(0.07, 0.03, 'z', 32), (-0.42, 0.85, 0.12)), 'glass', root)
-        obj(tf(cyl(0.075, 0.035, 'z', 32), (-0.42, 0.85, 0.1)), 'polish', root)
-        pipe([(-0.7, 0.32, 0), (-0.6, 0.15, 0.05), (-0.42, 0.2, 0.1), (-0.3, 0.32, 0.05)], 0.025, 'steel', root, 'cooler|lines')
+        # accumulator on its stand, gas valve and pressure gauge on top
+        cx, cy = -0.88, 0.12
+        obj(merge([sphere(0.3, 32, (cx, cy, 0)), tf(cyl(0.05, 0.08, 'y', 6), (cx, cy + 0.33, 0)), tf(cyl(0.025, 0.08, 'y', 16), (cx, cy + 0.4, 0))]), 'steel', root, 'accumulator|tank')
+        obj(tf(lathe([(-0.03, 0.29), (0.03, 0.29), (0.03, 0.31), (-0.03, 0.31)], 'y', 64, close=True), (cx, cy, 0)), 'anod_black', root)
+        obj(merge([tf(cyl(0.12, 0.2, 'y', 40), (cx, -0.28, 0)), tf(cyl(0.16, 0.03, 'y', 40), (cx, -0.365, 0))]), 'cast', root, bevel=0.006)
+        obj(tf(cyl(0.075, 0.035, 'z', 32), (cx, cy + 0.5, 0)), 'polish', root)
+        obj(tf(cyl(0.065, 0.01, 'z', 32), (cx, cy + 0.5, 0.02)), 'glass', root)
+        pipe([(cx + 0.26, cy - 0.15, 0.04), (cx + 0.36, cy - 0.12, 0.12), (-0.46, 0.18, 0.13), (-0.42, 0.25, 0.08)], 0.025, 'steel', root, 'cooler|lines')
     else:
-        obj(box(0.8, 0.6, 0.6, (-0.8, 0.55, 0)), 'shell', root, bevel=0.03)
-        obj(box(0.76, 0.36, 0.56, (-0.8, 0.45, 0)), 'fuel', root, 'tank')
-        b = obj(merge([box(0.012, 0.56, 0.56, (-0.8 + dx, 0.55, 0)) for dx in (-0.2, 0.2)]), 'alu', root, 'tank')
-        cut(b, merge([tf(cyl(0.12, 0.2, 'x', 24), (-0.8 + dx, 0.55, 0)) for dx in (-0.2, 0.2)]))
-        obj(merge([tf(tube(0.025, 0.018, 0.56, 'y', 16), (-0.8 + dx, 0.55, 0.15)) for dx in (-0.3, 0.05)]), 'steel', root, 'tank')
-        obj(tf(cyl(0.07, 0.16, 'y', 24), (-0.55, 0.32, -0.15)), 'anod_black', root, 'pump')
-        pipe([(-0.55, 0.3, -0.15), (-0.45, 0.12, -0.1), (-0.3, 0.1, -0.05), (-0.2, 0.25, 0)], 0.03, 'alu', root, 'cooler|lines')
+        # the tank stands on the base plate beside the pump
+        tx, ty = -0.92, -0.08
+        obj(box(0.8, 0.6, 0.6, (tx, ty, 0)), 'shell', root, bevel=0.03)
+        obj(box(0.76, 0.36, 0.56, (tx, ty - 0.1, 0)), 'fuel', root, 'tank')
+        b = obj(merge([box(0.012, 0.56, 0.56, (tx + dx, ty, 0)) for dx in (-0.2, 0.2)]), 'alu', root, 'tank')
+        cut(b, merge([tf(cyl(0.12, 0.2, 'x', 24), (tx + dx, ty, 0)) for dx in (-0.2, 0.2)]))
+        obj(merge([tf(tube(0.025, 0.018, 0.56, 'y', 16), (tx + dx, ty, 0.15)) for dx in (-0.3, 0.05)]), 'steel', root, 'tank')
+        obj(tf(cyl(0.07, 0.16, 'y', 24), (tx + 0.25, ty - 0.21, -0.15)), 'anod_black', root, 'pump')
+        pipe([(tx + 0.25, ty - 0.2, -0.15), (tx + 0.42, ty - 0.18, -0.16), (-0.46, 0.12, -0.14), (-0.42, 0.25, -0.08)], 0.03, 'alu', root, 'cooler|lines')
     if hydraulic:
-        return [['pump', 'Pump', [-0.2, 0.18, 0.32]], ['valve', 'Valve block', [0.7, 0.98, 0.2]], ['accumulator', 'Accumulator', [-0.9, 0.55, 0.22]], ['cooler', 'Cooler line', [0.78, 0.25, 0.12]]]
-    return [['pump', 'Boost pump', [-0.2, 0.18, 0.32]], ['filter', 'Filter', [0.7, 0.98, 0.2]], ['tank', 'Tank & gauging', [-1.0, 0.45, 0.35]], ['lines', 'Fuel lines', [0.78, 0.25, 0.12]]]
+        return [['pump', 'Pump', [-0.2, 0.18, 0.32]], ['valve', 'Valve block', [0.7, 0.98, 0.2]], ['accumulator', 'Accumulator', [-1.08, 0.1, 0.25]], ['cooler', 'Cooler line', [0.78, 0.25, 0.12]]]
+    return [['pump', 'Boost pump', [-0.2, 0.18, 0.32]], ['filter', 'Filter', [0.7, 0.98, 0.2]], ['tank', 'Tank & gauging', [-1.12, -0.05, 0.35]], ['lines', 'Fuel lines', [0.78, 0.25, 0.12]]]
 
 
 # ======================================================================================== generator
@@ -492,14 +517,14 @@ def ecs():
 # ======================================================================================== fuselage structure
 def structure():
     zf = [(-0.02, 0.62), (-0.02, 0.6), (-0.006, 0.6), (-0.006, 0.52), (0.02, 0.52), (0.02, 0.535), (0.006, 0.535), (0.006, 0.614), (-0.02, 0.614)]
-    obj(merge([tf(lathe(zf, 'x', 72, close=True), (x, 0, 0)) for x in (-0.9, -0.45, 0, 0.45, 0.9)]), 'primer', None, 'frames')
+    obj(merge([tf(lathe(zf, 'x', 72, LO, HI, close=True), (x, 0, 0)) for x in (-0.9, -0.45, 0, 0.45, 0.9)]), 'primer', None, 'frames')
+    angs = [i * TAU / 24 for i in range(25) if 12 <= i <= 24]       # stringer stations on the skinned half
     hat = [(-0.03, 0.0), (-0.012, 0.0), (-0.008, 0.028), (0.008, 0.028), (0.012, 0.0), (0.03, 0.0), (0.03, 0.004), (0.015, 0.004), (0.011, 0.032), (-0.011, 0.032), (-0.015, 0.004), (-0.03, 0.004)]
     st = bmesh.new()
-    for i in range(24):
-        a = i * TAU / 24
+    for a in angs:
         s = prism([(z, -y) for z, y in hat], 1.95, 'yz')
         bmesh.ops.transform(s, matrix=Matrix.Translation((0, 0.618, 0)), verts=s.verts)
-        rot_about(s, 'x', a)
+        rot_about(s, 'x', a - pi / 2)                                  # same convention as lathe / place
         add(st, s)
     obj(st, 'alu', None, 'stringers')
     obj(lathe([(-0.98, 0.62), (0.98, 0.62), (0.98, 0.627), (-0.98, 0.627)], 'x', 96, LO, HI, close=True), 'alu', None, 'skin')
@@ -508,16 +533,14 @@ def structure():
         for k in range(48):
             a = LO + (k + 0.5) * pi / 48
             add(riv, place(sphere(0.006, 6, scale=(1, 1, 1)), 'x', x, 0.629, a))
-    for i in range(24):
-        a = i * TAU / 24
-        if LO <= a % TAU <= HI or a % TAU == 0:
+    for a in angs[1:-1]:
             for k in range(20):
                 add(riv, place(sphere(0.006, 6), 'x', -0.95 + k * 0.1, 0.629, a))
     obj(riv, 'dark', smooth=None)
     obj(merge([box(1.95, 0.08, 0.012, (0, -0.2, 0)), box(1.95, 0.01, 0.06, (0, -0.16, 0)), box(1.95, 0.01, 0.06, (0, -0.24, 0))] +
               [box(0.03, 0.08, 1.12, (x, -0.2, 0)) for x in (-0.9, -0.45, 0, 0.45, 0.9)]), 'alu_dark', bevel=0.002)
     obj(merge([box(1.95, 0.02, 0.04, (0, -0.15, z)) for z in (-0.35, 0.35)]), 'alu')
-    return [['frames', 'Frames', [0.45, 0.66, 0.2]], ['stringers', 'Stringers', [-0.6, 0.1, 0.66]], ['skin', 'Skin panels', [0, -0.7, -0.2]]]
+    return [['frames', 'Frames', [0.45, -0.46, 0.6]], ['stringers', 'Stringers', [-0.6, 0.1, 0.66]], ['skin', 'Skin panels', [0, -0.7, -0.2]]]
 
 
 # ======================================================================================== drive shaft
@@ -550,9 +573,9 @@ def turboshaft():
     obj(tf(lathe([(-0.1, 0.44), (0.1, 0.44), (0.1, 0.442), (-0.1, 0.442)], 'x', 64, LO, HI, close=True), (0.63, 0, 0)), 'shell')
     sc = bmesh.new()
     for k in range(5):
-        add(sc, tf(torus(0.44, 0.004, 'x', 64, 4), (0.55 + k * 0.04, 0, 0)))
-    for k in range(32):
-        add(sc, place(cyl(0.004, 0.2, 'x', 4), 'x', 0.63, 0.44, k * TAU / 32))
+        add(sc, tf(torus(0.44, 0.004, 'x', 64, 4, LO, HI), (0.55 + k * 0.04, 0, 0)))
+    for k in range(17):
+        add(sc, place(cyl(0.004, 0.2, 'x', 4), 'x', 0.63, 0.44, LO + k * pi / 16))
     obj(sc, 'dark')
     hub = lathe([(0.09 - i * 0.03, r) for i, r in enumerate((0.04, 0.06, 0.09, 0.14, 0.2, 0.25, 0.27))] + [(-0.09, 0.0)], 'x', 40)
     for x in (0.42, 0.12):
@@ -573,7 +596,7 @@ def turboshaft():
     obj(lathe([(-0.2 + 0.11 * cos(t), 0.22 + 0.075 * sin(t)) for t in [radians(25 + k * 15.5) for k in range(21)]] +
               [(-0.2 + 0.09 * cos(t), 0.22 + 0.055 * sin(t)) for t in [radians(335 - k * 15.5) for k in range(21)]], 'x', 64, LO, HI, close=True), 'tbc', None, 'combustor')
     obj(tf(torus(0.4, 0.012, 'x', 64, 8, LO, HI), (-0.2, 0, 0)), 'brass', None, 'combustor')
-    obj(ring_of(6, lambda a, i: place(rod((0, 0, 0), (0, 0.1, 0), 0.012, 8), 'x', -0.2, 0, 0) and tf(rot_about(rod((0, 0.4, 0), (0, 0.3, 0), 0.012, 8), 'x', a), (-0.2, 0, 0)), LO + pi / 12, HI + pi / 12), 'brass', None, 'combustor')
+    obj(ring_of(6, lambda a, i: tf(rot_about(rod((0, 0.4, 0), (0, 0.3, 0), 0.012, 8), 'x', a - pi / 2), (-0.2, 0, 0)), LO + pi / 12, HI + pi / 12), 'brass', None, 'combustor')
     for x, r in ((-0.6, 0.32), (-0.72, 0.33)):
         obj(blade_row(40, 'x', x, r * 0.55, r * 0.97, 0.04, 0.036, 38, 55, t0=0.12, camber=0.09, ns=3, n=6), 'inconel', pt, 'turbine')
         obj(lathe([(x - 0.02, 0.02), (x + 0.02, 0.02), (x + 0.015, r * 0.55), (x - 0.015, r * 0.55)], 'x', 40, close=True), 'inconel', pt)

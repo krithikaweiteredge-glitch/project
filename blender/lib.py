@@ -19,22 +19,23 @@ def srgb(h):
 
 
 # name: (colour, metallic, roughness, extras)
+# metalness stays below 1 on structural metals: the site's studio is mostly dark, so a pure mirror would read black
 LIB = {
-    'alu': ('#c3c9d0', 1, .32, {}), 'alu_dark': ('#8d949c', 1, .42, {}), 'polish': ('#e6e9ed', 1, .1, {}),
-    'steel': ('#cdd2d8', 1, .22, {}), 'chrome': ('#f0f2f5', 1, .05, {}), 'cast': ('#8e949b', .85, .55, {}),
+    'alu': ('#c3c9d0', .7, .36, {}), 'alu_dark': ('#8d949c', .65, .45, {}), 'polish': ('#e6e9ed', 1, .1, {}),
+    'steel': ('#cdd2d8', .85, .26, {}), 'chrome': ('#f0f2f5', 1, .05, {}), 'cast': ('#9a9fa5', .45, .6, {}),
     'case_paint': ('#9ba1a7', .3, .5, {}), 'dark': ('#2c3138', .6, .45, {}), 'black': ('#18191c', .2, .55, {}),
     'anod_black': ('#1d2025', .7, .35, {}), 'anod_red': ('#b3262b', .8, .3, {}), 'anod_blue': ('#1f5cc8', .8, .3, {}),
     'copper': ('#c06a38', 1, .25, {'coat': .7}), 'copper_bare': ('#c87a45', 1, .3, {}), 'brass': ('#c8a04a', 1, .3, {}),
-    'titan': ('#b3b9c0', .9, .3, {}), 'hot': ('#6f5244', .9, .45, {}), 'inconel': ('#8c7a6b', .9, .4, {}),
+    'titan': ('#b3b9c0', .6, .34, {}), 'hot': ('#94745a', .55, .45, {}), 'inconel': ('#a08b77', .55, .42, {}),
     'tbc': ('#d8d0bf', .1, .6, {}), 'rubber': ('#141517', 0, .85, {}), 'pcb': ('#0d5a35', .05, .35, {'coat': .6}),
     'chip': ('#141619', .1, .45, {}), 'solder': ('#cfd3d6', 1, .3, {}), 'cell': ('#1f5aa3', 0, .3, {'coat': .8}),
-    'nickel': ('#c9cdd1', 1, .28, {}), 'carbon': ('#1c1e21', .2, .28, {'coat': .8}), 'composite': ('#454b53', .1, .45, {}),
+    'nickel': ('#c9cdd1', .8, .3, {}), 'carbon': ('#1c1e21', .2, .28, {'coat': .8}), 'composite': ('#454b53', .1, .45, {}),
     'paint_white': ('#e8ebee', 0, .35, {}), 'paint_yellow': ('#e3b21c', 0, .4, {}), 'paint_grey': ('#a9b0b8', .1, .45, {}),
     'primer': ('#8a9a5b', .1, .6, {}), 'ceramic': ('#efede6', 0, .3, {}), 'plastic_yellow': ('#e8b40e', 0, .4, {}),
     'wire_red': ('#c0262d', 0, .45, {}), 'wire_black': ('#1a1a1a', 0, .5, {}), 'wire_blue': ('#2563eb', 0, .45, {}),
     'wire_yellow': ('#eab308', 0, .45, {}), 'wire_white': ('#e5e7eb', 0, .45, {}), 'wire_green': ('#16a34a', 0, .45, {}),
     'olive': ('#5f5e3a', .7, .45, {}), 'fishpaper': ('#c8b47e', 0, .7, {}), 'ferrite': ('#2a2a2c', .2, .7, {}),
-    'magnet': ('#b8bec5', 1, .25, {}), 'lamination': ('#5b6168', .8, .45, {}), 'kapton': ('#c98a1d', 0, .3, {}),
+    'magnet': ('#b8bec5', .8, .3, {}), 'lamination': ('#5b6168', .8, .45, {}), 'kapton': ('#c98a1d', 0, .3, {}),
     'ptfe': ('#ebe7d9', 0, .5, {}), 'brake': ('#3b3734', .3, .7, {}),
     'shell': ('#cfd6de', .6, .25, {'alpha': .16}), 'glass': ('#a9c8e6', 0, .05, {'alpha': .28}),
     'oil': ('#c98d1e', 0, .15, {'alpha': .55}), 'fuel': ('#d9a441', 0, .2, {'alpha': .6}),

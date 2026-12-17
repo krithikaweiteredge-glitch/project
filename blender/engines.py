@@ -63,7 +63,7 @@ def _nozzles(x, r_out, rc, n, sub='combustor'):
     obj(tf(torus(r_out, 0.008, 'x', 64, 8, LO, HI), (x, 0, 0)), 'brass', None, sub)
     def one(a, i):
         b = merge([rod((x, r_out, 0), (x - 0.02, rc + 0.01, 0), 0.007, 8), tf(cyl(0.012, 0.025, 'x', 12), (x - 0.03, rc, 0))])
-        return rot_about(b, 'x', a - pi)
+        return rot_about(b, 'x', a - pi / 2)          # rot_about turns +y by (a - pi/2): the lathe angle a
     obj(ring_of(n // 2, one, LO + pi / n, HI + pi / n), 'steel', None, sub)
 
 
@@ -227,15 +227,16 @@ def fighter(kind='f404'):
         _bearing('x', x, ri, ro, 0.022, 'bearings')
     # mixer and tail cone, afterburner: spray bars, V-gutter flame holders, perforated screech liner
     obj(lathe([(xlpt - 0.04, RF * 0.45), (xlpt - 0.22, 0.03), (xlpt - 0.24, 0)], 'x', 40), 'inconel', smooth=None)
-    obj(ring_of(12, lambda a, i: rot_about(box(0.12, 0.05, 0.012, (xlpt - 0.08, core(xlpt) + 0.02, 0)), 'x', a)), 'inconel')
+    # static hardware behind the turbine is cut with the case (only the spinning rows stay whole)
+    obj(ring_of(6, lambda a, i: rot_about(box(0.12, 0.05, 0.012, (xlpt - 0.08, core(xlpt) + 0.02, 0)), 'x', a - pi / 2), LO + pi / 12, HI + pi / 12), 'inconel')
     xs = xab0 - 0.03
-    obj(merge([tf(torus(r, 0.006, 'x', 48, 6), (xs, 0, 0)) for r in (RM * 0.35, RM * 0.65)] +
-              [rot_about(tf(rod((0, RM * 0.2, 0), (0, RM * 0.85, 0), 0.005, 6), (xs, 0, 0)), 'x', k * TAU / 16) for k in range(16)]), 'brass', None, 'afterburner')
+    obj(merge([tf(torus(r, 0.006, 'x', 48, 6, LO, HI), (xs, 0, 0)) for r in (RM * 0.35, RM * 0.65)] +
+              [rot_about(tf(rod((0, RM * 0.2, 0), (0, RM * 0.85, 0), 0.005, 6), (xs, 0, 0)), 'x', (k + 0.5) * pi / 8 + pi / 2) for k in range(8)]), 'brass', None, 'afterburner')
     vg = bmesh.new()
     for r in (RM * 0.3, RM * 0.6):
-        add(vg, tf(lathe([(0.0, r), (-0.05, r + 0.025), (-0.05, r + 0.018), (-0.006, r), (-0.05, r - 0.018), (-0.05, r - 0.025)], 'x', 64, close=True), (xs - 0.07, 0, 0)))
-    for k in range(8):
-        add(vg, rot_about(tf(box(0.05, RM * 0.4, 0.02, (0, RM * 0.45, 0)), (xs - 0.095, 0, 0)), 'x', k * TAU / 8))
+        add(vg, tf(lathe([(0.0, r), (-0.05, r + 0.025), (-0.05, r + 0.018), (-0.006, r), (-0.05, r - 0.018), (-0.05, r - 0.025)], 'x', 64, LO, HI, close=True), (xs - 0.07, 0, 0)))
+    for k in range(4):
+        add(vg, rot_about(tf(box(0.05, RM * 0.4, 0.02, (0, RM * 0.45, 0)), (xs - 0.095, 0, 0)), 'x', (k + 0.5) * pi / 4 + pi / 2))
     obj(vg, 'inconel', None, 'afterburner')
     obj(lathe([(xab0, RM - 0.03), (xab1, RM - 0.03), (xab1, RM - 0.024), (xab0, RM - 0.024)], 'x', 72, LO, HI, close=True), 'inconel', None, 'afterburner')
     holes = bmesh.new()
@@ -261,11 +262,12 @@ def fighter(kind='f404'):
         a = LO + (k + 0.5) * pi / (4 if al else 3) - pi / 2     # on the lower half, with the case
         acts.append(rot_about(rod((xab1 + 0.28, RM + 0.04, 0), (xab1 - 0.02, RM + 0.03, 0), 0.018 if al else 0.014, 12), 'x', a))
     obj(merge(acts), 'case_paint', None, None, bevel=0.002)
-    # accessories: the F404's gearbox hangs underneath, the AL-31FP's sits on top
-    yg = (RF + 0.12) if al else -(RF + 0.1)
-    obj(box(0.42, 0.09, 0.2, (x_split - 0.08, yg, 0)), 'cast', bevel=0.02)
-    obj(merge([tf(cyl(0.05, 0.14, 'y', 24), (x_split - 0.2, yg + (0.1 if al else -0.1), 0.06)), tf(cyl(0.04, 0.12, 'y', 24), (x_split + 0.05, yg + (0.09 if al else -0.09), -0.06))]), 'case_paint', bevel=0.006)
-    obj(rod((x_split - 0.02, 0, 0), (x_split - 0.02, yg, 0), 0.012, 10), 'steel')
+    # accessory gearbox under the core, on the half of the case that is kept (the AL-31FP's is offset to one side)
+    yg = -(RF + 0.1)
+    zg = -0.08 if al else 0.0
+    obj(box(0.42, 0.11, 0.2, (x_split - 0.08, yg, zg)), 'cast', bevel=0.02)
+    obj(merge([tf(cyl(0.05, 0.14, 'y', 24), (x_split - 0.2, yg - 0.1, zg + 0.06)), tf(cyl(0.04, 0.12, 'y', 24), (x_split + 0.05, yg - 0.09, zg - 0.06))]), 'case_paint', bevel=0.006)
+    obj(rod((x_split - 0.02, 0, 0), (x_split - 0.02, yg, zg), 0.012, 10), 'steel')
     obj(box(0.2, 0.08, 0.12, (xh[2], -(RF + 0.06), 0.14)), 'case_paint', None, 'oil system', bevel=0.025, bseg=3)
     pipe([[(xh[2], -(RF + 0.06), 0.1), (xh[0], -(RF * 0.9), 0.04), (xh[0] + 0.03, -0.08, 0.0)],
           [(xh[2] - 0.08, -(RF + 0.05), 0.12), (xc, -(RM * 0.95), 0.1), (xlpt - 0.04, -(RM * 0.85), 0.06), (xlpt - 0.04, -0.06, 0)]], 0.008, 'steel', None, 'oil system')
@@ -294,8 +296,9 @@ def apu():
     obj(tf(lathe([(0.12, 0.0), (0.12, 0.05), (0.0, 0.24), (-0.03, 0.27), (-0.05, 0.27), (-0.05, 0)], 'x', 48), (0.6, 0, 0)), 'titan', sh, 'compressor')
     obj(ring_of(17, lambda a, i: place(rot_about(box(0.14, 0.13, 0.008, (0, 0, 0)), 'x', a), 'x', 0.62, 0.15, a)), 'titan', sh, 'compressor')
     obj(tf(torus(0.33, 0.07, 'x', 48, 12, LO, HI), (0.53, 0, 0)), 'alu')
-    pipe([(0.53, 0.36, 0.1), (0.53, 0.45, 0.25), (0.53, 0.55, 0.3)], 0.07, 'alu', res=10)
-    obj(box(0.36, 0.12, 0.6, (0.62, 0.42, 0)), 'alu_dark', bevel=0.02)
+    pipe([(0.53, -0.26, -0.26), (0.53, -0.36, -0.36), (0.53, -0.4, -0.52)], 0.07, 'alu', res=10)              # bleed-air duct
+    obj(box(0.2, 0.16, 0.16, (0.6, -0.2, 0.33)), 'alu_dark', bevel=0.015)                                     # plenum neck on the scroll
+    obj(box(0.3, 0.5, 0.12, (0.6, -0.12, 0.45)), 'alu_dark', bevel=0.02)                                       # inlet plenum
     obj(tf(lathe([(-0.06, 0.29), (0.06, 0.29), (0.06, 0.295), (-0.06, 0.295)], 'x', 64, LO, HI, close=True), (0.66, 0, 0)), 'shell')
     obj(merge([tf(torus(0.29, 0.003, 'x', 64, 4, LO, HI), (0.62 + k * 0.025, 0, 0)) for k in range(5)]), 'dark')
     # power compressor and diffuser
@@ -325,5 +328,5 @@ def apu():
     obj(lathe([(-0.2, 0.08), (-0.4, 0.05), (-0.48, 0)], 'x', 40), 'inconel', smooth=None)
     obj(lathe([(-0.18, 0.22), (-0.48, 0.26), (-0.92, 0.27), (-0.92, 0.255), (-0.48, 0.245), (-0.18, 0.205)], 'x', 64, LO, HI, close=True), 'hot', None, 'exhaust')
     pipe([[(0.7, -0.42, 0.12), (0.4, -0.42, 0.2), (0.1, -0.4, 0.22), (0.12, -0.08, 0.04)], [(0.7, -0.42, -0.12), (0.0, -0.42, -0.2), (-0.2, -0.38, -0.2), (-0.2, -0.08, -0.04)]], 0.01, 'steel', None, 'oil system')
-    return [['compressor', 'Load & power compressors', [0.5, 0.62, 0.2]], ['combustor', 'Reverse-flow combustor', [-0.18, -0.46, 0.15]],
+    return [['compressor', 'Load & power compressors', [0.5, 0.45, 0.2]], ['combustor', 'Reverse-flow combustor', [-0.18, -0.46, 0.15]],
             ['turbine', 'Two-stage turbine', [-0.1, 0.3, 0.1]], ['oil system', 'Gearbox, generator & oil', [0.95, -0.55, 0.2]], ['exhaust', 'Exhaust', [-0.75, 0.35, 0]]]

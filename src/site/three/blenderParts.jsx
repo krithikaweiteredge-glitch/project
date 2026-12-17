@@ -1,6 +1,6 @@
 // The component models built in Blender (blender/models.py -> public/models/components/*.glb).
 // Each file tags what the site drives (glTF extras): `sub` (a monitored sub-part, tinted by its health), and the
-// moving pieces: `spin`, `osc`, `wobble`, `flicker`, `spark`, `blink`. See blender/models.py.
+// moving pieces: `spin`, `osc`, `swing` (a hinged arm), `wobble`, `flicker`, `spark`, `blink`. See blender/models.py.
 import { Suspense, useLayoutEffect, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
@@ -28,6 +28,7 @@ function Part({ file, c }) {
       }
       if (u.spin) { const [a, w] = String(u.spin).split(':'); anim.push({ o, k: 'spin', a, w: +w }); }
       if (u.osc) { const [a, amp, w, ph] = String(u.osc).split(':'); anim.push({ o, k: 'osc', a, amp: +amp, w: +w, ph: +ph, base: o.position[a] }); }
+      if (u.swing) { const [a, amp, w, ph] = String(u.swing).split(':'); anim.push({ o, k: 'swing', a, amp: +amp, w: +w, ph: +ph, base: o.rotation[a] }); }
       if (u.wobble) { const [amp, w] = String(u.wobble).split(':'); anim.push({ o, k: 'wobble', amp: +amp, w: +w }); }
       if (u.flicker != null) anim.push({ o, k: 'flicker', ph: +u.flicker });
       if (u.spark != null) anim.push({ o, k: 'spark', ph: +u.spark });
@@ -50,6 +51,7 @@ function Part({ file, c }) {
       const o = a.o;
       if (a.k === 'spin') o.rotation[a.a] = t * a.w;
       else if (a.k === 'osc') o.position[a.a] = a.base + a.amp * Math.cos(t * a.w + a.ph);
+      else if (a.k === 'swing') o.rotation[a.a] = a.base + a.amp * Math.cos(t * a.w + a.ph);
       else if (a.k === 'wobble') o.rotation.set(a.amp * Math.sin(t * a.w), 0, a.amp * Math.cos(t * a.w));
       else if (a.k === 'flicker') o.scale.setScalar(0.7 + 0.35 * Math.abs(Math.sin(t * 13 + a.ph)));
       else if (a.k === 'spark') {
