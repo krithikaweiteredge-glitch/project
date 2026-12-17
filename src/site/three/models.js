@@ -556,12 +556,21 @@ function loftGeo(st, { seg = 72, n = 2.6, sub = 5, a0 = 0, a1 = Math.PI * 2, gro
   g.setIndex(idx); g.computeVertexNormals();
   return g;
 }
-/** the stations of a loft between two x positions (for glazing and panels that follow the body exactly) */
-function stationsBetween(st, x0, x1, n = 8) {
+/** the stations of a loft between two x positions (for glazing and panels that follow the body exactly). They are
+ *  read off the same Catmull-Rom curve loftGeo smooths the body with: joined by straight lines, a panel on a curved
+ *  nose would dip inside the skin between stations and the skin would show through it in jagged steps */
+function stationsBetween(st, x0, x1, n = 16) {
+  const cr = (p0, p1, p2, p3, t) => 0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t * t * t);
+  const P = (j) => st[Math.max(0, Math.min(st.length - 1, j))];
+  const on = (i, t) => [0, 1, 2, 3].map((c) => cr(P(i - 1)[c], P(i)[c], P(i + 1)[c], P(i + 2)[c], t));
   const at = (x) => {
     for (let i = 0; i < st.length - 1; i++) {
-      const [xa, ...a] = st[i], [xb, ...b] = st[i + 1];
-      if ((x <= xa && x >= xb) || (x >= xa && x <= xb)) { const t = (x - xa) / (xb - xa || 1); return [x, ...a.map((v, k) => v + (b[k] - v) * t)]; }
+      const xa = st[i][0], xb = st[i + 1][0];
+      if ((x <= xa && x >= xb) || (x >= xa && x <= xb)) {
+        let lo = 0, hi = 1;                                  // the curve's x runs one way between stations: bisect for x
+        for (let k = 0; k < 30; k++) { const m = (lo + hi) / 2; if ((on(i, m)[0] - x) * (xb - xa) < 0) lo = m; else hi = m; }
+        return [x, ...on(i, (lo + hi) / 2).slice(1)];
+      }
     }
     return st[x > st[0][0] ? 0 : st.length - 1];
   };
@@ -654,6 +663,9 @@ function helicopter() {
   b.add(cyl(0.2, 0.2, 0.05, false, 40), [0.15, 1.55, 0], null, 'metal', 0x3a3d42);                              // swashplate
   heliRotor(b, 'main_rotor', [0.15, 1.92, 0], 4.1, 4, 0.06, 1);
   b.part('tail_gearbox', rbox(0.28, 0.28, 0.24, 0.06), [-6.38, 1.84, -0.06], null, 0x8e959d, { mat: 'metal' });
+  // the drive up the fin: intermediate gearbox at the end of the boom shaft, inclined shaft inside the fin to the tail gearbox
+  b.add(rbox(0.2, 0.18, 0.16, 0.04), [-6.15, 0.8, 0], null, 'metal', 0x8e959d);
+  b.add(cyl(0.03, 0.03, 1.0, false, 16), [-6.265, 1.32, 0], [0, 0, 0.2177], 'metal', 0xd9dde2);
   const tr = heliRotor(b, 'tail_rotor', [-6.42, 1.86, -0.22], 0.8, 4, 0.16, 0.45); tr.rotation.x = Math.PI / 2;
   for (const [k, z] of [[1, 0.28], [2, -0.28]]) {
     const e = b.asm(`engine_${k}`, [-0.45, 1.1, z]);
@@ -675,11 +687,12 @@ function helicopter() {
   panel(0.62, -0.95, 0.8, 0.85, FRAME, 1.012, 'metal'); panel(0.62, -0.95, Math.PI - 0.85, Math.PI - 0.8, FRAME, 1.012, 'metal');
   for (const z of [1, -1]) {
     for (const x of [1.05, 0.45]) b.add(rbox(0.12, 0.03, 0.03, 0.01), [x, 0.02, z * 0.835], null, 'metal', 0x9aa0a6);      // door handles
-    for (const x of [1.25, 0.1]) {
-      b.add(rbox(0.26, 0.03, 0.13, 0.01), [x, -0.95, z * 0.8], null, 'metal', 0x55595f);                                     // step
-      b.add(cyl(0.015, 0.015, 0.2, false, 8), [x, -0.85, z * 0.8], null, 'metal', 0x55595f);
+    // boarding steps clamped on top of the cross tubes, outboard (where the bowed tube is at y -0.945, radius 0.04)
+    for (const x of [0.95, -0.8]) {
+      b.add(rbox(0.3, 0.025, 0.13, 0.008), [x, -0.875, z * 0.74], null, 'metal', 0x55595f);                                  // step tread
+      b.add(rbox(0.07, 0.05, 0.09, 0.01), [x, -0.91, z * 0.74], null, 'metal', 0x3d4046);                                    // clamp on the tube
     }
-    b.add(sph(0.035, 0, Math.PI * 2, 0, Math.PI), [-5.0, 0.62, z * 1.0], null, 'glass', z > 0 ? 0x2bd46a : 0xe0352b);       // nav lights (green right, red left)
+    b.add(sph(0.035, 0, Math.PI * 2, 0, Math.PI), [-5.38, 0.62, z * 1.035], null, 'glass', z > 0 ? 0x2bd46a : 0xe0352b);    // nav lights on the end plates' outer faces (green right, red left)
   }
   b.add(rbox(0.24, 0.18, 0.02, 0.008), [-1.5, 1.46, 0], [0, 0, -0.35], 'metal', DARK);                                      // blade antennas
   b.add(rbox(0.22, 0.16, 0.02, 0.008), [0.6, -0.85, 0], [0, 0, 0.4], 'metal', DARK);
